@@ -522,7 +522,9 @@ export class PlanService {
 				}
 				storageName = replicationStorage.storageName;
 				storagePath = replicationStorage.storagePath;
-				integrityCheckRes = integrityCheckResAll[`mirror_${replicationStorage.storageId}`];
+				integrityCheckRes =
+					integrityCheckResAll[`mirror_${replicationId}`] ??
+					integrityCheckResAll[`mirror_${replicationStorage.storageId}`];
 			} else {
 				if (plan.storage) {
 					storageName =

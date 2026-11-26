@@ -25,6 +25,7 @@ const PlanSingle = () => {
    const [showMoreOptions, setShowMoreOptions] = useState(false);
    const [showIntegrityModal, setShowIntegrityModal] = useState(false);
    const [showRepoRepair, setShowRepoRepair] = useState('');
+   const [repairReplicationId, setRepairReplicationId] = useState<string>();
    const { id } = useParams();
 
    const EditPlanModal = useComponentOverride('EditPlan', EditPlan);
@@ -226,9 +227,10 @@ const PlanSingle = () => {
                   storage={plan.storage}
                   replicationStorages={plan.settings.replication?.enabled ? plan.settings.replication.storages : []}
                   onClose={() => setShowIntegrityModal(false)}
-                  onRepairOpen={(replicationId) => {
+                  onRepairOpen={(resultKey, replicationId) => {
                      setShowIntegrityModal(false);
-                     setShowRepoRepair(replicationId);
+                     setShowRepoRepair(resultKey);
+                     setRepairReplicationId(replicationId);
                   }}
                />
             )}
@@ -238,6 +240,7 @@ const PlanSingle = () => {
                   errorType={
                      (plan.verified?.result[showRepoRepair as keyof typeof plan.verified.result] as PlanVerifiedResult)?.errorType || 'unknown'
                   }
+                  replicationId={repairReplicationId}
                   onClose={() => setShowRepoRepair('')}
                   onOpenIntegrity={() => setShowIntegrityModal(true)}
                />

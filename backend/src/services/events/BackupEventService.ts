@@ -608,7 +608,10 @@ export class BackupEventService {
 						key === 'primary'
 							? thePlan.storage
 							: thePlan.settings.replication?.storages?.find(
-									m => m.storageId === key.replace('mirror_', '')
+									// Older agents and results key mirrors by storageId.
+								m =>
+									m.replicationId === key.replace('mirror_', '') ||
+									m.storageId === key.replace('mirror_', '')
 								);
 					let storageName =
 						key === 'primary'

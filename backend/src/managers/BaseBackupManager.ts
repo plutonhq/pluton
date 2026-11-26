@@ -8,6 +8,7 @@ import {
 	BackupVerifiedResult,
 	PlanAddRunSettings,
 	PlanPrune,
+	PlanReplicationStorage,
 	PlanStoragePath,
 	RemoveBackupResult,
 } from '../types/plans';
@@ -562,13 +563,15 @@ export class BaseBackupManager extends EventEmitter {
 			const hasMirrors =
 				repSettings?.enabled && repSettings.storages && repSettings.storages.length > 0;
 			const replicationStorages = hasMirrors ? repSettings.storages : [];
-			const allStorages =
-				replicationStorages.length > 0
-					? [
-							{ storageName: storage.name, storagePath, storageId: storage.id },
-							...replicationStorages,
-						]
-					: [{ storageName: storage.name, storagePath, storageId: storage.id }];
+			// Mirrors are keyed by replicationId: a mirror can be on the primary's storage.
+			const allStorages: { storageName: string; storagePath: string; key: string }[] = [
+				{ storageName: storage.name, storagePath, key: 'primary' },
+				...replicationStorages.map((s: PlanReplicationStorage) => ({
+					storageName: s.storageName,
+					storagePath: s.storagePath,
+					key: `mirror_${s.replicationId}`,
+				})),
+			];
 
 			const errorMsg: Record<string, string | null> = { primary: null } as Record<
 				string,
@@ -579,8 +582,7 @@ export class BaseBackupManager extends EventEmitter {
 				string | null
 			>;
 			for (const theStorage of allStorages) {
-				const index =
-					theStorage.storageId === storage.id ? 'primary' : 'mirror_' + theStorage.storageId;
+				const index = theStorage.key;
 				errorMsg[index] = null;
 				resultObj[index] = null;
 

@@ -13,12 +13,19 @@ interface PlanIntegrityProps {
    storage: { name: string; type: string; id: string };
    replicationStorages: PlanReplicationStorage[];
    onClose: () => void;
-   onRepairOpen: (replicationId: string) => void;
+   onRepairOpen: (resultKey: string, replicationId?: string) => void;
 }
 
 const PlanIntegrity = ({ planId, taskPending, verificationData, storage, replicationStorages = [], onClose, onRepairOpen }: PlanIntegrityProps) => {
    const [showContent, setShowContent] = useState('primary');
    const integrityCheckMutation = useCheckPlanIntegrity();
+
+   // Results key mirrors by replicationId; older results key them by storageId.
+   const findMirror = (resultKey: string) => {
+      const id = resultKey.replace('mirror_', '');
+      return replicationStorages.find((s) => s.replicationId === id || s.storageId === id);
+   };
+   const openRepair = (resultKey: string) => onRepairOpen(resultKey, findMirror(resultKey)?.replicationId);
 
    const integrityResultLoaded = verificationData && verificationData?.result;
    const hasReplications = replicationStorages && replicationStorages.length > 0;
@@ -70,7 +77,7 @@ const PlanIntegrity = ({ planId, taskPending, verificationData, storage, replica
                {!backupResData.fix && <p>No Suggestion for this issue.</p>}
                {(backupResData.errorType === 'pack_file_error' || backupResData.errorType === 'index_error') && (
                   <p>
-                     <button onClick={() => onRepairOpen(storageType)}>Open Repo Repair</button> Window for more options.
+                     <button onClick={() => openRepair(storageType)}>Open Repo Repair</button> Window for more options.
                   </p>
                )}
                <p>
@@ -109,7 +116,7 @@ const PlanIntegrity = ({ planId, taskPending, verificationData, storage, replica
             {(backupResData?.errorType === 'pack_file_error' || backupResData?.errorType === 'repairable_pack_file_error') && (
                <div>
                   Some pack files in the repository are either damaged or missing and can be repaired.{' '}
-                  <button onClick={() => onRepairOpen(storageType)}>
+                  <button onClick={() => openRepair(storageType)}>
                      <Icon type="repair" size={13} /> Open Repo Repair Tool
                   </button>
                </div>
@@ -117,7 +124,7 @@ const PlanIntegrity = ({ planId, taskPending, verificationData, storage, replica
             {backupResData?.errorType === 'index_error' && (
                <div>
                   The index files in the repository are corrupted and can be repaired.{' '}
-                  <button onClick={() => onRepairOpen(storageType)}>
+                  <button onClick={() => openRepair(storageType)}>
                      <Icon type="repair" size={13} /> Open Repo Repair Tool
                   </button>{' '}
                </div>
@@ -140,10 +147,9 @@ const PlanIntegrity = ({ planId, taskPending, verificationData, storage, replica
                Object.entries(verificationData.result as Record<string, PlanVerifiedResult>).map(([storageType]) => {
                   let theStorage = storage;
                   if (storageType !== 'primary') {
-                     const mirror = replicationStorages.find((s) => s.storageId === storageType.replace('mirror_', ''));
-                     if (mirror) {
-                        theStorage = { name: mirror.storageName as string, type: mirror?.storageType as string, id: mirror?.storageId as string };
-                     }
+                     const mirror = findMirror(storageType);
+                     if (!mirror) return null;
+                     theStorage = { name: mirror.storageName as string, type: mirror.storageType as string, id: mirror.storageId as string };
                   }
                   if (!theStorage) return null;
                   const backupResData = getBackupResultByStorage(storageType);

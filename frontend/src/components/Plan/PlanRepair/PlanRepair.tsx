@@ -7,11 +7,12 @@ import classes from './PlanRepair.module.scss';
 interface PlanRepairProps {
    planId: string;
    errorType: string;
+   replicationId?: string;
    onClose: () => void;
    onOpenIntegrity: () => void;
 }
 
-const PlanRepair = ({ planId, errorType, onClose, onOpenIntegrity }: PlanRepairProps) => {
+const PlanRepair = ({ planId, errorType, replicationId, onClose, onOpenIntegrity }: PlanRepairProps) => {
    const pauseMutation = usePausePlan();
    const resumeMutation = useResumePlan();
 
@@ -66,7 +67,7 @@ const PlanRepair = ({ planId, errorType, onClose, onOpenIntegrity }: PlanRepairP
    };
 
    const repairRepo = (type: 'index' | 'snapshots' | 'packs') => {
-      toast.promise(repairRepoMutation.mutateAsync({ planId, type }), {
+      toast.promise(repairRepoMutation.mutateAsync({ planId, type, replicationId }), {
          pending: `Repairing broken ${type}...`,
          success: `Successfully repaired broken ${type}.`,
          error: {

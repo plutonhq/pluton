@@ -1282,15 +1282,48 @@ describe('BaseBackupManager', () => {
 				planId,
 				result: {
 					'primary': 'no errors found',
-					'mirror_mirror-storage-1': 'no errors found',
+					'mirror_rep-001': 'no errors found',
 				},
 			});
 			expect(result).toEqual({
 				success: true,
 				result: {
 					'primary': 'no errors found',
-					'mirror_mirror-storage-1': 'no errors found',
+					'mirror_rep-001': 'no errors found',
 				},
+			});
+		});
+
+		it('should keep primary and mirror results apart when both are on the same storage', async () => {
+			const sameStorageSchedule = {
+				...mockSchedule,
+				options: {
+					...mockSchedule.options,
+					storage: { id: 'local', name: 'local' },
+					settings: {
+						...mockSchedule.options.settings,
+						replication: {
+							enabled: true,
+							storages: [
+								{ replicationId: 'rep-a', storageId: 'local', storageName: 'local', storagePath: '/b' },
+								{ replicationId: 'rep-b', storageId: 'local', storageName: 'local', storagePath: '/c' },
+							],
+						},
+					},
+				},
+			};
+			mockGetSchedule.mockResolvedValue([sameStorageSchedule]);
+			mockRunResticCommand
+				.mockResolvedValueOnce('primary damaged')
+				.mockResolvedValueOnce('mirror a ok')
+				.mockResolvedValueOnce('mirror b ok');
+
+			const result = await mgr.checkIntegrity(planId);
+
+			expect(result.result).toEqual({
+				primary: 'primary damaged',
+				'mirror_rep-a': 'mirror a ok',
+				'mirror_rep-b': 'mirror b ok',
 			});
 		});
 
@@ -1335,14 +1368,14 @@ describe('BaseBackupManager', () => {
 				success: true,
 				result: {
 					'primary': 'no errors found',
-					'mirror_mirror-storage-1': 'Mirror repository corrupted',
+					'mirror_rep-001': 'Mirror repository corrupted',
 				},
 			});
 			expect(emitSpy).toHaveBeenCalledWith('integrity_end', {
 				planId,
 				result: {
 					'primary': 'no errors found',
-					'mirror_mirror-storage-1': 'Mirror repository corrupted',
+					'mirror_rep-001': 'Mirror repository corrupted',
 				},
 			});
 		});
@@ -1380,7 +1413,7 @@ describe('BaseBackupManager', () => {
 			// Since primary has a storage name, it runs. Then the mirror has no storageName → returns failure.
 			expect(result).toEqual({
 				success: false,
-				result: { 'mirror_mirror-storage-1': 'No storage name found' },
+				result: { 'mirror_rep-001': 'No storage name found' },
 			});
 		});
 	});
