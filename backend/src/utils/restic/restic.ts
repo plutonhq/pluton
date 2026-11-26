@@ -445,7 +445,6 @@ export function handleResticCheckResult(
 	if (output.includes('failed to authorize account')) {
 		errorType = 'authorization_error';
 		message = 'Storage Authorization failed.';
-		hasError = false;
 	}
 	if (output.includes('no errors were found')) {
 		errorType = '';

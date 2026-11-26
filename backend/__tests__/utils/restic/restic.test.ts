@@ -1280,18 +1280,19 @@ error: access denied`;
 			const result = handleResticCheckResult(output, testContext);
 
 			expect(result.message).toBe('Storage Authorization failed.');
-			expect(result.hasError).toBe(false);
+			expect(result.hasError).toBe(true);
 			expect(result.fix).toBe('');
 		});
 
-		it('should handle authorization failure without treating as error', () => {
+		it('should treat authorization failure as an error that is not repairable', () => {
 			const output = `failed to authorize account: invalid credentials
 Cannot access repository`;
 
 			const result = handleResticCheckResult(output, testContext);
 
 			expect(result.message).toBe('Storage Authorization failed.');
-			expect(result.hasError).toBe(false);
+			expect(result.hasError).toBe(true);
+			expect(result.errorType).toBe('authorization_error');
 		});
 	});
 
@@ -1373,7 +1374,7 @@ no errors were found`;
 
 			// All three conditions are true, last one wins for message
 			expect(result.message).toBe('No Issue Detected.');
-			// But authorization failure sets hasError to false
+			// The success branch runs last and sets hasError to false
 			expect(result.hasError).toBe(false);
 		});
 	});
@@ -1467,7 +1468,7 @@ Fatal: repository contains errors`;
 			const result = handleResticCheckResult(output, testContext);
 
 			expect(result.message).toBe('Storage Authorization failed.');
-			expect(result.hasError).toBe(false);
+			expect(result.hasError).toBe(true);
 		});
 	});
 });
