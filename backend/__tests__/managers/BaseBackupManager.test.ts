@@ -274,7 +274,7 @@ describe('BaseBackupManager', () => {
 			const [name, payload, retries, delayMs] = mockJobQueue.add.mock.calls[0];
 			expect(name).toBe('Backup');
 			expect(payload).toEqual({ planId: 'plan-1', backupId: 'uid-1' });
-			expect(retries).toBe(5);
+			expect(retries).toBe(6);
 			expect(delayMs).toBe(300000); // 300s default * 1000
 		});
 
@@ -285,7 +285,7 @@ describe('BaseBackupManager', () => {
 			});
 			expect(mockJobQueue.add).toHaveBeenCalledTimes(1);
 			const [name, payload, retries, delayMs] = mockJobQueue.add.mock.calls[0];
-			expect(retries).toBe(10);
+			expect(retries).toBe(11);
 			expect(delayMs).toBe(120000); // 120s * 1000
 		});
 
@@ -293,7 +293,7 @@ describe('BaseBackupManager', () => {
 			await mgr.queueBackup('plan-1', { isActive: true });
 			expect(mockJobQueue.add).toHaveBeenCalledTimes(1);
 			const [, , retries, delayMs] = mockJobQueue.add.mock.calls[0];
-			expect(retries).toBe(5);
+			expect(retries).toBe(6);
 			expect(delayMs).toBe(300000);
 		});
 
@@ -319,7 +319,7 @@ describe('BaseBackupManager', () => {
 			const [name, payload, retries, delayMs] = mockJobQueue.addPriorityJob.mock.calls[0];
 			expect(name).toBe('Backup');
 			expect(payload).toEqual({ planId: 'plan-1', backupId: 'uid-1' });
-			expect(retries).toBe(3);
+			expect(retries).toBe(4);
 			expect(delayMs).toBe(10000);
 		});
 
@@ -350,7 +350,7 @@ describe('BaseBackupManager', () => {
 			const res = await mgr.performBackup('plan-defaults');
 			expect(res.success).toBe(true);
 			const [, , retries, delayMs] = mockJobQueue.addPriorityJob.mock.calls[0];
-			expect(retries).toBe(5);
+			expect(retries).toBe(6);
 			expect(delayMs).toBe(60000);
 		});
 

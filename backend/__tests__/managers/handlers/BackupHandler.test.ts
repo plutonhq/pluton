@@ -401,7 +401,7 @@ describe('BackupHandler', () => {
 				'plan-1',
 				'backup-1',
 				'retry',
-				'BACKUP_RETRY_1_OF_5_SCHEDULED',
+				'BACKUP_RETRY_1_OF_4_SCHEDULED',
 				false,
 				undefined
 			);
@@ -426,7 +426,7 @@ describe('BackupHandler', () => {
 				'plan-1',
 				'backup-1',
 				'pre-backup',
-				'RETRY_ATTEMPT_2_OF_5_START',
+				'RETRY_ATTEMPT_2_OF_4_START',
 				false,
 				undefined
 			);
@@ -475,7 +475,7 @@ describe('BackupHandler', () => {
 				'plan-1',
 				'backup-1',
 				'retry',
-				'BACKUP_RETRY_1_OF_3_SCHEDULED',
+				'BACKUP_RETRY_1_OF_2_SCHEDULED',
 				false,
 				undefined
 			);

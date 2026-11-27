@@ -94,7 +94,7 @@ export class BackupHandler {
 				planId,
 				backupId,
 				'pre-backup',
-				`RETRY_ATTEMPT_${retryInfo.attempts}_OF_${retryInfo.maxAttempts}_START`,
+				`RETRY_ATTEMPT_${retryInfo.attempts}_OF_${retryInfo.maxAttempts - 1}_START`,
 				false
 			);
 		}
@@ -198,7 +198,7 @@ export class BackupHandler {
 					planId,
 					backupId,
 					'retry',
-					`BACKUP_RETRY_${retryInfo.attempts + 1}_OF_${retryInfo.maxAttempts}_SCHEDULED`,
+					`BACKUP_RETRY_${retryInfo.attempts + 1}_OF_${retryInfo.maxAttempts - 1}_SCHEDULED`,
 					false
 				);
 			}

@@ -148,7 +148,8 @@ export class BaseBackupManager extends EventEmitter {
 		}
 		const backupId = generateUID();
 		const { retries = 5, retryDelay = 300 } = options?.settings || {};
-		jobQueue.add('Backup', { planId, backupId }, retries, retryDelay * 1000);
+		// maxAttempts counts the first run, so the plan's retries are added to it.
+		jobQueue.add('Backup', { planId, backupId }, retries + 1, retryDelay * 1000);
 	}
 
 	async removeBackup(
@@ -216,7 +217,12 @@ export class BaseBackupManager extends EventEmitter {
 		if (!backupSchedule || !backupSchedule.options) {
 			return { success: false, result: 'No backup schedule found for this plan.' };
 		}
-		jobQueue.addPriorityJob('Backup', { planId, backupId, runConfig }, retries, retryDelay * 1000);
+		jobQueue.addPriorityJob(
+			'Backup',
+			{ planId, backupId, runConfig },
+			retries + 1,
+			retryDelay * 1000
+		);
 		const activeBackupJobs = jobProcessor.getActiveBackupJobs();
 		const maxConcurrentBackups = configService.config.MAX_CONCURRENT_BACKUPS;
 		const reachedLimit = activeBackupJobs >= maxConcurrentBackups;

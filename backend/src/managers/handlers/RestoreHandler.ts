@@ -98,7 +98,7 @@ export class RestoreHandler {
 				planId,
 				restoreId,
 				'pre-restore',
-				`RETRY_ATTEMPT_${retryInfo.attempts}_OF_${retryInfo.maxAttempts}_START`,
+				`RETRY_ATTEMPT_${retryInfo.attempts}_OF_${retryInfo.maxAttempts - 1}_START`,
 				false
 			);
 		}
@@ -151,7 +151,7 @@ export class RestoreHandler {
 					planId,
 					restoreId,
 					'retry',
-					`RESTORE_RETRY_${retryInfo.attempts + 1}_OF_${retryInfo.maxAttempts}_SCHEDULED`,
+					`RESTORE_RETRY_${retryInfo.attempts + 1}_OF_${retryInfo.maxAttempts - 1}_SCHEDULED`,
 					false
 				);
 			}

@@ -280,7 +280,7 @@ describe('RestoreHandler', () => {
 				'plan-1',
 				'restore-1',
 				'pre-restore',
-				'RETRY_ATTEMPT_2_OF_5_START',
+				'RETRY_ATTEMPT_2_OF_4_START',
 				false,
 				undefined
 			);
@@ -402,7 +402,7 @@ describe('RestoreHandler', () => {
 				'plan-1',
 				'restore-1',
 				'retry',
-				'RESTORE_RETRY_1_OF_3_SCHEDULED',
+				'RESTORE_RETRY_1_OF_2_SCHEDULED',
 				false,
 				undefined
 			);
