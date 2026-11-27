@@ -1153,6 +1153,39 @@ describe('PlanService', () => {
 				result: { primary: 'No Backup schedule found' },
 			});
 		});
+
+		it('should reject with 409 while a backup of a local plan runs', async () => {
+			mockPlanStore.getById.mockResolvedValue(mockPlan);
+			mockPlanStore.hasActiveBackups.mockResolvedValue(true);
+			mockStrategy.checkIntegrity = jest.fn();
+
+			await expect(planService.checkIntegrity(planId)).rejects.toMatchObject({ statusCode: 409 });
+			expect(mockStrategy.checkIntegrity).not.toHaveBeenCalled();
+		});
+
+		it('should reject with 409 while a restore of a local plan runs', async () => {
+			mockPlanStore.getById.mockResolvedValue(mockPlan);
+			mockPlanStore.hasActiveBackups.mockResolvedValue(false);
+			mockPlanStore.hasActiveRestore.mockResolvedValue(true);
+			mockStrategy.checkIntegrity = jest.fn();
+
+			await expect(planService.checkIntegrity(planId)).rejects.toMatchObject({ statusCode: 409 });
+			expect(mockStrategy.checkIntegrity).not.toHaveBeenCalled();
+		});
+
+		it('should not block a remote plan while its backup runs', async () => {
+			mockPlanStore.getById.mockResolvedValue({ id: planId, sourceId: 'device-2' } as any);
+			mockPlanStore.hasActiveBackups.mockResolvedValue(true);
+			mockStrategy.checkIntegrity = jest.fn().mockResolvedValue({ success: true, result: {} });
+			const strategySpy = jest
+				.spyOn(planService as any, 'getStrategy')
+				.mockReturnValue(mockStrategy);
+
+			await planService.checkIntegrity(planId);
+
+			expect(mockStrategy.checkIntegrity).toHaveBeenCalledWith(planId);
+			strategySpy.mockRestore();
+		});
 	});
 
 	describe('repairRepo', () => {

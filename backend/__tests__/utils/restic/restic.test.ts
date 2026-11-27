@@ -1296,6 +1296,23 @@ Cannot access repository`;
 		});
 	});
 
+	describe('repository lock failures', () => {
+		it('should report a locked repository as a check that did not run', () => {
+			const output = `unable to create lock in backend: repository is already locked by PID 19088 on host by user (UID 0, GID 0)
+lock was created at 2026-11-27 13:02:09 (6.0648421s ago)
+storage ID 150024bb`;
+
+			const result = handleResticCheckResult(output, testContext);
+
+			expect(result.errorType).toBe('lock_error');
+			expect(result.message).toBe(
+				'The check did not run. Another task uses the repository. Try again later.'
+			);
+			expect(result.hasError).toBe(true);
+			expect(result.fix).toBe('');
+		});
+	});
+
 	describe('logs processing', () => {
 		it('should filter out empty lines from logs', () => {
 			const output = `Line 1
@@ -1385,7 +1402,7 @@ no errors were found`;
 
 			const result = handleResticCheckResult(output, testContext);
 
-			expect(result.message).toBe('');
+			expect(result.message).toBe('Unknown Error');
 			expect(result.hasError).toBe(true);
 			expect(result.fix).toBe('');
 			expect(result.logs).toEqual([]);
@@ -1396,7 +1413,7 @@ no errors were found`;
 
 			const result = handleResticCheckResult(output, testContext);
 
-			expect(result.message).toBe('');
+			expect(result.message).toBe('Unknown Error');
 			expect(result.logs).toEqual([]);
 		});
 
@@ -1406,8 +1423,9 @@ Check failed for unknown reason`;
 
 			const result = handleResticCheckResult(output, testContext);
 
-			expect(result.message).toBe('');
+			expect(result.message).toBe('Some unknown error occurred');
 			expect(result.hasError).toBe(true);
+			expect(result.errorType).toBe('unknown');
 			expect(result.logs.length).toBe(2);
 		});
 	});

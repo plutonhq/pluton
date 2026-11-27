@@ -520,7 +520,22 @@ describe('PlanController', () => {
 			expect(mockStatus).toHaveBeenCalledWith(500);
 			expect(mockJson).toHaveBeenCalledWith({
 				success: false,
-				error: 'Internal Server Error',
+				error: 'Internal error',
+			});
+		});
+
+		it('should send the status and message of an AppError', async () => {
+			mockRequest.params = { id: 'plan-1' };
+			mockPlanService.checkIntegrity.mockRejectedValue(
+				new AppError(409, 'A backup or restore of this plan is running. Check again when it ends.')
+			);
+
+			await planController.checkIntegrity(mockRequest as Request, mockResponse as Response);
+
+			expect(mockStatus).toHaveBeenCalledWith(409);
+			expect(mockJson).toHaveBeenCalledWith({
+				success: false,
+				error: 'A backup or restore of this plan is running. Check again when it ends.',
 			});
 		});
 	});

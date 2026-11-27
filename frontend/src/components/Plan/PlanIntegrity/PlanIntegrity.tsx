@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'react-toastify';
 import classes from './PlanIntegrity.module.scss';
 import { useCheckPlanIntegrity } from '../../../services';
 import { Plan, PlanReplicationStorage, PlanVerifiedResult } from '../../../@types';
@@ -9,6 +10,7 @@ import ActionModal from '../../common/ActionModal/ActionModal';
 interface PlanIntegrityProps {
    planId: string;
    taskPending: boolean;
+   actionInProgress?: boolean;
    verificationData: Plan['verified'];
    storage: { name: string; type: string; id: string };
    replicationStorages: PlanReplicationStorage[];
@@ -16,7 +18,7 @@ interface PlanIntegrityProps {
    onRepairOpen: (resultKey: string, replicationId?: string) => void;
 }
 
-const PlanIntegrity = ({ planId, taskPending, verificationData, storage, replicationStorages = [], onClose, onRepairOpen }: PlanIntegrityProps) => {
+const PlanIntegrity = ({ planId, taskPending, actionInProgress = false, verificationData, storage, replicationStorages = [], onClose, onRepairOpen }: PlanIntegrityProps) => {
    const [showContent, setShowContent] = useState('primary');
    const integrityCheckMutation = useCheckPlanIntegrity();
 
@@ -217,7 +219,12 @@ const PlanIntegrity = ({ planId, taskPending, verificationData, storage, replica
             title: integrityResultLoaded ? 'Check Again' : 'Check Now',
             type: 'default',
             isPending: integrityCheckMutation.isPending,
-            action: () => !taskPending && integrityCheckMutation.mutate({ planId }),
+            action: () => {
+               if (actionInProgress) {
+                  return toast.error(`Can't check integrity while a backup or restore is running.`);
+               }
+               if (!taskPending) integrityCheckMutation.mutate({ planId });
+            },
          }}
          secondaryAction={{
             title: 'Close',

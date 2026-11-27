@@ -479,20 +479,24 @@ export class PlanService {
 	 */
 
 	async checkIntegrity(planId: string): Promise<{ success: boolean; result: Record<string, any> }> {
+		const plan = await this.planStore.getById(planId);
+		if (!plan) {
+			throw new NotFoundError('Plan not found');
+		}
+		// restic check needs an exclusive lock. A remote agent already runs the check after the backup.
+		if (
+			(plan.sourceId || 'main') === 'main' &&
+			((await this.planStore.hasActiveBackups(planId)) ||
+				(await this.planStore.hasActiveRestore(planId)))
+		) {
+			throw new AppError(
+				409,
+				'A backup or restore of this plan is running. Check again when it ends.'
+			);
+		}
 		try {
-			const plan = await this.planStore.getById(planId);
-			if (!plan) {
-				throw new NotFoundError('Plan not found');
-			}
-			try {
-				const planID = plan.id;
-				const strategy = this.getStrategy(plan);
-				const result = await strategy.checkIntegrity(planID);
-				return result;
-			} catch (error: any) {
-				console.log('[checkIntegrity] error :', error);
-				throw new AppError(500, error?.message || 'Internal Server Error');
-			}
+			const strategy = this.getStrategy(plan);
+			return await strategy.checkIntegrity(plan.id);
 		} catch (error: any) {
 			console.log('[checkIntegrity] error :', error);
 			throw new AppError(500, error?.message || 'Internal Server Error');

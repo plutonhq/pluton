@@ -446,6 +446,10 @@ export function handleResticCheckResult(
 		errorType = 'authorization_error';
 		message = 'Storage Authorization failed.';
 	}
+	if (output.includes('repository is already locked')) {
+		errorType = 'lock_error';
+		message = 'The check did not run. Another task uses the repository. Try again later.';
+	}
 	if (output.includes('no errors were found')) {
 		errorType = '';
 		message = 'No Issue Detected.';
@@ -457,6 +461,10 @@ export function handleResticCheckResult(
 			logs.push(line);
 		}
 	});
+
+	if (hasError && !message) {
+		message = logs[0]?.trim() || 'Unknown Error';
+	}
 
 	return { message, logs, hasError, fix, errorType };
 }

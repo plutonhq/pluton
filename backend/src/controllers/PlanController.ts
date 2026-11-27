@@ -367,9 +367,10 @@ export class PlanController {
 			res.status(result.success ? 200 : 500).json(result);
 		} catch (error) {
 			console.log('[checkIntegrity] error :', error);
-			res.status(500).json({
+			const appError = error as AppError;
+			res.status(appError.statusCode || 500).json({
 				success: false,
-				error: 'Internal Server Error',
+				error: appError?.message || 'Internal Server Error',
 			});
 			return;
 		}

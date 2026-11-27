@@ -223,6 +223,7 @@ const PlanSingle = () => {
                <PlanIntegrity
                   planId={plan.id}
                   taskPending={taskPending}
+                  actionInProgress={actionInProgress && (plan.sourceId || 'main') === 'main'}
                   verificationData={plan.verified}
                   storage={plan.storage}
                   replicationStorages={plan.settings.replication?.enabled ? plan.settings.replication.storages : []}
