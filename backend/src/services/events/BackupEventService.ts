@@ -44,15 +44,19 @@ export class BackupEventService {
 		}
 
 		const existingBackup = await this.backupStore.getById(backupId);
-		if (existingBackup && existingBackup.sourceId === 'main' && this.localAgent) {
-			// This is a RETRY. Re-initialize the state for the new attempt.
+		if (existingBackup) {
+			// A retry reuses the backup id. A late or replayed init must not reopen a finished or cancelled row.
+			if (!existingBackup.inProgress || existingBackup.status === 'cancelled') {
+				return;
+			}
 			await this.backupStore.update(backupId, {
 				inProgress: true,
 				status: 'retrying',
 				ended: null,
 			});
-
-			this.localAgent.emit('backup_created', { planId, backupId });
+			if (existingBackup.sourceId === 'main' && this.localAgent) {
+				this.localAgent.emit('backup_created', { planId, backupId });
+			}
 			return;
 		}
 

@@ -130,7 +130,7 @@ describe('BackupEventService', () => {
 
 		it('should update an existing backup record on retry', async () => {
 			// Arrange
-			const existingBackup = { id: backupId, sourceId: 'main' };
+			const existingBackup = { id: backupId, sourceId: 'main', inProgress: true, status: 'retrying' };
 			mockBackupStore.getById.mockResolvedValue(existingBackup as any);
 
 			// Act
@@ -144,6 +144,44 @@ describe('BackupEventService', () => {
 			});
 			expect(mockLocalAgent.emit).toHaveBeenCalledWith('backup_created', { planId, backupId });
 			expect(mockBackupStore.create).not.toHaveBeenCalled();
+		});
+
+		it('should treat a remote retry as a retry without the "already running" error', async () => {
+			const existingBackup = {
+				id: backupId,
+				sourceId: 'remote-device-1',
+				inProgress: true,
+				status: 'retrying',
+			};
+			mockBackupStore.getById.mockResolvedValue(existingBackup as any);
+
+			await backupEventService.onBackupInit(initEvent);
+
+			expect(mockBackupStore.update).toHaveBeenCalledWith(backupId, {
+				inProgress: true,
+				status: 'retrying',
+				ended: null,
+			});
+			expect(mockPlanStore.hasActiveBackups).not.toHaveBeenCalled();
+			expect(mockLocalAgent.emit).not.toHaveBeenCalled();
+			expect(mockBackupStore.create).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			['completed', false],
+			['failed', false],
+			['cancelled', false],
+			['cancelled', true],
+		])('should not reopen a %s backup (inProgress: %s) on a late init', async (status, inProgress) => {
+			const existingBackup = { id: backupId, sourceId: 'remote-device-1', inProgress, status };
+			mockBackupStore.getById.mockResolvedValue(existingBackup as any);
+
+			await backupEventService.onBackupInit(initEvent);
+
+			expect(mockBackupStore.update).not.toHaveBeenCalled();
+			expect(mockBackupStore.create).not.toHaveBeenCalled();
+			expect(mockPlanStore.hasActiveBackups).not.toHaveBeenCalled();
+			expect(mockLocalAgent.emit).not.toHaveBeenCalled();
 		});
 
 		it('should do nothing if a backup is already active for the plan', async () => {
