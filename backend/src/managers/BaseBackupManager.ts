@@ -485,12 +485,14 @@ export class BaseBackupManager extends EventEmitter {
 			isActive,
 			id,
 			title,
+			method,
 			sourceConfig,
 			sourceId,
 		} = options;
 		const backupExecOpts = {
 			id,
 			title,
+			method,
 			isActive,
 			cronExpression,
 			sourceConfig,
