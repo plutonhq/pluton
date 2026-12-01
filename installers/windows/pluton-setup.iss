@@ -117,6 +117,8 @@ Filename: "{app}\nssm.exe"; Parameters: "set {#MyAppServiceName} AppStdout ""{co
 Filename: "{app}\nssm.exe"; Parameters: "set {#MyAppServiceName} AppStderr ""{commonappdata}\{#MyAppName}\logs\service-err.log"""; Flags: runhidden
 ; Harden data directory ACL: remove inherited permissions, grant SYSTEM and Administrators only
 Filename: "icacls.exe"; Parameters: """{commonappdata}\{#MyAppName}"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F /grant:r *S-1-5-32-544:(OI)(CI)F"; Flags: runhidden; StatusMsg: "Setting data directory permissions..."
+; Remove the BUILTIN\Users ACEs that older installers granted (no-op on a new install)
+Filename: "icacls.exe"; Parameters: """{commonappdata}\{#MyAppName}"" /remove:g *S-1-5-32-545 /T /C"; Flags: runhidden
 ; Start the service (BeforeInstall writes config.json + URL shortcut before the service launches)
 Filename: "{app}\nssm.exe"; Parameters: "start {#MyAppServiceName}"; BeforeInstall: WriteConfigAndUrlFiles; Flags: runhidden; StatusMsg: "Starting service..."
 
