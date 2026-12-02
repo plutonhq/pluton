@@ -237,9 +237,9 @@ install_pluton_helper() {
     fi
 
     install -o root -g "${PLUTON_GROUP}" -m 750 "${helper_tmp}" "${HELPER_PATH}"
-    setcap cap_dac_override,cap_chown,cap_fowner+ep "${HELPER_PATH}"
+    setcap cap_dac_override,cap_chown,cap_fowner,cap_fsetid+ep "${HELPER_PATH}"
 
-    if ! getcap "${HELPER_PATH}" | grep -q 'cap_chown,cap_dac_override,cap_fowner=ep'; then
+    if ! getcap "${HELPER_PATH}" | grep -q 'cap_chown,cap_dac_override,cap_fowner,cap_fsetid=ep'; then
         echo -e "${RED}Error: Failed to apply required capabilities to ${HELPER_PATH}${NC}"
         exit 1
     fi
@@ -685,7 +685,7 @@ Restart=on-failure
 RestartSec=5
 StandardOutput=append:${DATA_DIR}/logs/stdout.log
 StandardError=append:${DATA_DIR}/logs/stderr.log
-CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER CAP_SETUID CAP_SETGID
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER CAP_FSETID CAP_SETUID CAP_SETGID
 AmbientCapabilities=CAP_DAC_READ_SEARCH
 
 # Load sensitive credentials from environment files
