@@ -83,6 +83,7 @@ jest.mock('../../src/jobs/JobQueue', () => ({
 }));
 
 jest.mock('../../src/utils/helpers', () => ({
+	...jest.requireActual('../../src/utils/helpers'),
 	generateUID: jest.fn(() => {
 		uidCounter += 1;
 		return `uid-${uidCounter}`;

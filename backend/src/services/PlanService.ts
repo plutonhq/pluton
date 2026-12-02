@@ -524,7 +524,7 @@ export class PlanService {
 				if (!replicationStorage) {
 					throw new NotFoundError('Replication storage not found for the given replicationId');
 				}
-				storageName = replicationStorage.storageName;
+				storageName = normalizeStorageName(replicationStorage.storageName);
 				storagePath = replicationStorage.storagePath;
 				integrityCheckRes =
 					integrityCheckResAll[`mirror_${replicationId}`] ??

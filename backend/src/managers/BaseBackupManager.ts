@@ -16,7 +16,7 @@ import { BackupHandler } from './handlers/BackupHandler';
 import { PruneHandler } from './handlers/PruneHandler';
 import { jobQueue } from '../jobs/JobQueue';
 import { jobProcessor } from '../jobs/JobProcessor';
-import { generateUID } from '../utils/helpers';
+import { generateUID, normalizeStorageName } from '../utils/helpers';
 import { configService } from '../services/ConfigService';
 import { canWriteTargetOrParent } from '../utils/linuxHelper';
 import { BackupRunConfig } from '../types/backups';
@@ -575,7 +575,7 @@ export class BaseBackupManager extends EventEmitter {
 			const allStorages: { storageName: string; storagePath: string; key: string }[] = [
 				{ storageName: storage.name, storagePath, key: 'primary' },
 				...replicationStorages.map((s: PlanReplicationStorage) => ({
-					storageName: s.storageName,
+					storageName: normalizeStorageName(s.storageName),
 					storagePath: s.storagePath,
 					key: `mirror_${s.replicationId}`,
 				})),
