@@ -2,6 +2,7 @@ import os from 'os';
 import { execSync } from 'child_process';
 import { chmod, readFile, readdir, stat, mkdtemp, rm } from 'fs/promises';
 import { createWriteStream } from 'fs';
+import { pipeline } from 'stream/promises';
 import path from 'path';
 import si from 'systeminformation';
 import https from 'https';
@@ -755,17 +756,17 @@ export class BaseSystemManager {
 
 		try {
 			await new Promise<void>((resolve, reject) => {
-				const file = createWriteStream(tempScriptPath);
 				https
 					.get(scriptURL, response => {
 						if (response.statusCode !== 200) {
+							response.resume();
 							reject(new Error(`Failed to download script: Status Code ${response.statusCode}`));
 							return;
 						}
-						response.pipe(file);
-						file.on('finish', () => {
-							file.close();
-							resolve();
+						// pipeline() forwards errors from the response (e.g. a dropped connection) and
+						// from the file (e.g. disk full) to the promise, and closes both streams.
+						pipeline(response, createWriteStream(tempScriptPath)).then(resolve, err => {
+							reject(new Error(`Failed to download script: ${err.message}`));
 						});
 					})
 					.on('error', err => {
