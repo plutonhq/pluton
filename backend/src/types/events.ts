@@ -38,6 +38,7 @@ export interface BackupCompleteEvent {
 	summary?: BackupCompletionStats;
 	resolvedSourceConfig?: Record<string, unknown>;
 	error?: string;
+	warning?: string;
 }
 
 // Event emitted when any error occurs.

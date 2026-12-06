@@ -20,6 +20,7 @@ export interface BackupSuccessNotificationPayload {
 	startTime: Date;
 	endTime: Date;
 	stats?: BackupCompletionStats;
+	warning?: string;
 	replicationFailures?: ReplicationFailureInfo[];
 	output?: 'html' | 'json' | 'push' | 'slack' | 'discord';
 }
@@ -58,6 +59,7 @@ export class BackupSuccessNotification extends BaseNotification {
 			stats,
 			startTime,
 			endTime,
+			warning,
 			replicationFailures,
 		} = data;
 		const payload: BackupNotificationJSONPayload = {
@@ -81,6 +83,7 @@ export class BackupSuccessNotification extends BaseNotification {
 					? plan.settings.replication.storages.length
 					: 0,
 			eventName: 'backup_success',
+			...(warning ? { warning } : {}),
 			...(replicationFailures && replicationFailures.length > 0 ? { replicationFailures } : {}),
 		};
 		return JSON.stringify(payload);
@@ -123,6 +126,7 @@ export class BackupSuccessNotification extends BaseNotification {
 				data.plan.settings.replication?.enabled && data.plan.settings.replication?.storages
 					? data.plan.settings.replication.storages.length
 					: 0,
+			warning: data.warning || '',
 			replicationFailures: data.replicationFailures || [],
 		});
 
@@ -142,11 +146,13 @@ export class BackupSuccessNotification extends BaseNotification {
 			stats,
 			startTime,
 			endTime,
+			warning,
 			replicationFailures,
 		} = data;
 		const storageTypeName = storageType ? providers[storageType]?.name || storageType : '';
 		const appUrl = configService.config.APP_URL || '';
 		const hasReplicationFailures = replicationFailures && replicationFailures.length > 0;
+		const hasWarning = hasReplicationFailures || !!warning;
 
 		const fields: { type: string; text: string }[] = [
 			{ type: 'mrkdwn', text: `*Plan:* ${plan.title}` },
@@ -178,7 +184,7 @@ export class BackupSuccessNotification extends BaseNotification {
 				type: 'header',
 				text: {
 					type: 'plain_text',
-					text: `${hasReplicationFailures ? '⚠️' : '✅'} Backup Complete: ${plan.title}`,
+					text: `${hasWarning ? '⚠️' : '✅'} Backup Complete: ${plan.title}`,
 					emoji: true,
 				},
 			},
@@ -187,6 +193,13 @@ export class BackupSuccessNotification extends BaseNotification {
 				fields,
 			},
 		];
+
+		if (warning) {
+			blocks.push({
+				type: 'section',
+				text: { type: 'mrkdwn', text: `⚠️ *Warning:*\n\`\`\`${warning.slice(0, 1000)}\`\`\`` },
+			});
+		}
 
 		if (hasReplicationFailures) {
 			blocks.push({
@@ -229,11 +242,13 @@ export class BackupSuccessNotification extends BaseNotification {
 			stats,
 			startTime,
 			endTime,
+			warning,
 			replicationFailures,
 		} = data;
 		const storageTypeName = storageType ? providers[storageType]?.name || storageType : '';
 		const appUrl = configService.config.APP_URL || '';
 		const hasReplicationFailures = replicationFailures && replicationFailures.length > 0;
+		const hasWarning = hasReplicationFailures || !!warning;
 
 		const fields: { name: string; value: string; inline: boolean }[] = [
 			{ name: 'Plan', value: plan.title, inline: true },
@@ -263,6 +278,14 @@ export class BackupSuccessNotification extends BaseNotification {
 				});
 		}
 
+		if (warning) {
+			fields.push({
+				name: '⚠️ Warning',
+				value: `\`\`\`${warning.slice(0, 1000)}\`\`\``,
+				inline: false,
+			});
+		}
+
 		if (replicationFailures && replicationFailures.length > 0) {
 			fields.push({
 				name: '⚠️ Replication Failures',
@@ -272,8 +295,8 @@ export class BackupSuccessNotification extends BaseNotification {
 		}
 
 		const embed: Record<string, any> = {
-			title: `${hasReplicationFailures ? '⚠️' : '✅'} Backup Complete: ${plan.title}`,
-			color: hasReplicationFailures ? 0xf59e0b : 0x22c55e,
+			title: `${hasWarning ? '⚠️' : '✅'} Backup Complete: ${plan.title}`,
+			color: hasWarning ? 0xf59e0b : 0x22c55e,
 			fields,
 			timestamp: new Date(startTime).toISOString(),
 			footer: { text: appTitle },
@@ -287,8 +310,16 @@ export class BackupSuccessNotification extends BaseNotification {
 	}
 
 	buildPushContent(data: BackupSuccessNotificationPayload) {
-		const { appTitle, deviceName, storageName, storageType, plan, stats, replicationFailures } =
-			data;
+		const {
+			appTitle,
+			deviceName,
+			storageName,
+			storageType,
+			plan,
+			stats,
+			warning,
+			replicationFailures,
+		} = data;
 		const hasReplicationFailures = replicationFailures && replicationFailures.length > 0;
 		const sourceCount = plan.sourceConfig.includes.length;
 		const backupChanges = () => {
@@ -310,9 +341,10 @@ export class BackupSuccessNotification extends BaseNotification {
          Total Size: ${formatBytes(stats?.total_bytes_processed || 0)}
          Total Files: ${formatNumberToK(stats?.total_files_processed || 0)}
          Total Duration: ${formatDuration(stats?.total_duration || 0)}
+         ${warning ? `⚠️ Warning: ${warning.slice(0, 1000)}` : ''}
          ${hasReplicationFailures ? `⚠️ Replication Failures: ${replicationFailures.map(f => f.storageName || f.storageId).join(', ')}` : ''}`,
 			priority: 3,
-			emoji: hasReplicationFailures ? 'warning' : 'white_check_mark',
+			emoji: hasReplicationFailures || warning ? 'warning' : 'white_check_mark',
 			buttonUrl: `${configService.config.APP_URL}/plan/${data.plan.id}`,
 			buttonText: 'View Plan',
 		};

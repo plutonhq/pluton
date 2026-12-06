@@ -238,11 +238,11 @@ export class BackupEventService {
 							totalDuration = lastEvent.resticData.total_duration || 0;
 						}
 					}
-					const warningEvent = progressEvents.find(
-						(event: any) => event.action === 'BACKUP_WARNING'
-					);
-					if (warningEvent) {
-						warningMsg = warningEvent.error || 'Backup completed with warnings';
+					const warnings = progressEvents
+						.filter((event: any) => event.action === 'BACKUP_WARNING')
+						.map((event: any) => event.error || 'Backup completed with warnings');
+					if (warnings.length > 0) {
+						warningMsg = [...new Set(warnings)].join('\n');
 					}
 				}
 			} catch (error: any) {
@@ -250,6 +250,8 @@ export class BackupEventService {
 					`Could not read progress file to fetch the completion summary: ${error.message}`
 				);
 			}
+			// A remote agent has no local progress file and sends its warnings in the event
+			warningMsg = warningMsg || data.warning || null;
 
 			const backupPayload: Partial<Backup> = {
 				inProgress: false,
@@ -321,6 +323,7 @@ export class BackupEventService {
 					id: data.backupId,
 					startTime: backup.started || new Date(),
 					stats: backup.completionStats || undefined,
+					...(backup.errorMsg ? { warning: backup.errorMsg } : {}),
 					...(replicationFailures.length > 0 ? { replicationFailures } : {}),
 				});
 			}

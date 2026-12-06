@@ -157,6 +157,31 @@
 			</tr>
 		</table>
 	</div>
+	<!-- Backup Warning -->
+	<% if (warning) { %>
+	<div class="backupDetails" style="margin-top: 16px;">
+		<table cellpadding="0" cellspacing="0" width="100%">
+			<tr>
+				<td align="center">
+					<table cellpadding="0" cellspacing="0" width="600" style="max-width: 600px" class="backupDetailsColumnsWrapper">
+						<tr>
+							<td valign="top" width="100%">
+								<table cellpadding="20" cellspacing="0" width="100%" class="backupDetailsCard" style="background-color: #fff8f0;">
+									<tr>
+										<td class="backupDetailsCardContent">
+											<h4 class="backupDetailsTitle" style="color: #f59e0b;"><i class="img-icon"><img width="14" height="14" src="https://pluton.b-cdn.net/email/warning.png" style="vertical-align: middle" /></i> WARNING</h4>
+											<p style="margin: 0; font-size: 13px; color: #666; white-space: pre-line;"><%= warning %></p>
+										</td>
+									</tr>
+								</table>
+							</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</table>
+	</div>
+	<% } %>
 	<!-- Replication Failures Warning -->
 	<% if (replicationFailures && replicationFailures.length > 0) { %>
 	<div class="backupDetails" style="margin-top: 16px;">
@@ -169,7 +194,7 @@
 								<table cellpadding="20" cellspacing="0" width="100%" class="backupDetailsCard" style="background-color: #fff8f0;">
 									<tr>
 										<td class="backupDetailsCardContent">
-											<h4 class="backupDetailsTitle" style="color: #d9534f;"><i class="icon">⚠</i> REPLICATION FAILURES</h4>
+											<h4 class="backupDetailsTitle" style="color: #d9534f;"><i class="img-icon"><img width="14" height="14" src="https://pluton.b-cdn.net/email/warning-red.png" style="vertical-align: middle" /></i> REPLICATION FAILURES</h4>
 											<p style="margin: 0 0 10px 0; font-size: 13px; color: #666;">
 												The backup completed successfully, but replication to the following storage(s) failed:
 											</p>

@@ -81,6 +81,7 @@ export interface BackupNotificationJSONPayload {
 	};
 	endTime?: Date;
 	error?: string;
+	warning?: string;
 	stats?: BackupTaskStats | BackupCompletionStats;
 	replicationFailures?: ReplicationFailureInfo[];
 }

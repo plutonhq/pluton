@@ -447,6 +447,51 @@ describe('BackupEventService', () => {
 			);
 		});
 
+		it('should join all distinct warnings and pass them to the success notification', async () => {
+			const progressFileData = JSON.stringify({
+				events: [
+					{ action: 'BACKUP_WARNING', error: 'Guest quiesce was unavailable' },
+					{ action: 'BACKUP_WARNING', error: 'Some files could not be read' },
+					{ action: 'BACKUP_WARNING', error: 'Guest quiesce was unavailable' },
+				],
+			});
+			(fs.existsSync as jest.Mock).mockReturnValue(true);
+			(fsPromises.readFile as jest.Mock).mockResolvedValue(progressFileData);
+			mockPlanStore.getById.mockResolvedValue(mockPlan);
+			const joined = 'Guest quiesce was unavailable\nSome files could not be read';
+			mockBackupStore.update.mockResolvedValue({ id: backupId, errorMsg: joined } as any);
+
+			await backupEventService.onBackupComplete({ planId, backupId, success: true });
+
+			expect(mockBackupStore.update).toHaveBeenCalledWith(
+				backupId,
+				expect.objectContaining({ status: 'completed', errorMsg: joined })
+			);
+			expect(mockBackupNotification.send).toHaveBeenCalledWith(
+				mockPlan,
+				'success',
+				expect.objectContaining({ warning: joined })
+			);
+		});
+
+		it('should use the event warning when there is no local progress file', async () => {
+			(fs.existsSync as jest.Mock).mockReturnValue(false);
+			mockPlanStore.getById.mockResolvedValue(mockPlan);
+			mockBackupStore.update.mockResolvedValue({ id: backupId } as any);
+
+			await backupEventService.onBackupComplete({
+				planId,
+				backupId,
+				success: true,
+				warning: 'The VM snapshot could not be merged: boom',
+			});
+
+			expect(mockBackupStore.update).toHaveBeenCalledWith(
+				backupId,
+				expect.objectContaining({ errorMsg: 'The VM snapshot could not be merged: boom' })
+			);
+		});
+
 		it('should keep plan_size and mirrors_size written before the completion', async () => {
 			mockBackupStore.getById.mockResolvedValue({
 				id: backupId,

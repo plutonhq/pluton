@@ -16,6 +16,7 @@ interface BackupDataType {
 	startTime?: Date;
 	endTime?: Date;
 	error?: string;
+	warning?: string;
 	stats?: BackupTaskStats | BackupCompletionStats;
 	replicationFailures?: ReplicationFailureInfo[];
 }
@@ -271,6 +272,7 @@ export class BackupNotification {
 					startTime: backupData?.startTime || new Date(),
 					endTime: backupData?.endTime || new Date(),
 					stats: backupData?.stats as BackupCompletionStats,
+					warning: backupData?.warning,
 					replicationFailures: backupData?.replicationFailures,
 					output,
 				});
