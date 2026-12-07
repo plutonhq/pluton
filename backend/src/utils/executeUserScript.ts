@@ -210,7 +210,7 @@ export async function runScriptsForEvent(
 			const errorMessage = `Script for '${eventName}' failed: "${script.scriptPath}". Error: ${error.message}`;
 			console.log(errorMessage);
 			await onError(scriptActionName, errorMessage);
-			if (script.abortOnError) {
+			if (script.abortOnError && eventName === 'onBackupStart') {
 				throw new Error(`Critical 'beforeBackup' hook failed: ${error.message}`);
 			}
 		}

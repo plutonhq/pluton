@@ -406,6 +406,21 @@ describe('runScriptsForEvent', () => {
 		expect(onError).toHaveBeenCalled();
 	});
 
+	it('ignores abortOnError for events other than onBackupStart', async () => {
+		const child = freshChild();
+		const scripts = [buildScript({ abortOnError: true })];
+
+		const promise = runScriptsForEvent('onBackupComplete', scripts, onStart, onComplete, onError);
+
+		setImmediate(() => {
+			child.stderr.emit('data', Buffer.from('fatal'));
+			child.emit('close', 1, null);
+		});
+
+		await expect(promise).resolves.toBeUndefined();
+		expect(onError).toHaveBeenCalledWith('ONBACKUPCOMPLETE_SCRIPT_1', expect.stringContaining('fatal'));
+	});
+
 	it('processes multiple scripts in order', async () => {
 		const children = [freshChild()];
 		const scripts = [

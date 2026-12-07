@@ -193,14 +193,16 @@ const PlanScriptsSettings = ({
                                        />
                                        <span>Log Output</span>
                                     </div> */}
-                                    <div className={classes.scriptOptionCheckbox}>
-                                       <Toggle
-                                          fieldValue={script?.abortOnError || false}
-                                          inline={true}
-                                          onUpdate={(checked: boolean) => updateScriptBool(key, index, 'abortOnError', checked)}
-                                       />
-                                       <span>Abort on Error</span>
-                                    </div>
+                                    {key === 'onBackupStart' && (
+                                       <div className={classes.scriptOptionCheckbox}>
+                                          <Toggle
+                                             fieldValue={script?.abortOnError || false}
+                                             inline={true}
+                                             onUpdate={(checked: boolean) => updateScriptBool(key, index, 'abortOnError', checked)}
+                                          />
+                                          <span>Abort on Error</span>
+                                       </div>
+                                    )}
                                     {showRootOption && (
                                        <div className={classes.scriptOptionCheckbox}>
                                           <Toggle
