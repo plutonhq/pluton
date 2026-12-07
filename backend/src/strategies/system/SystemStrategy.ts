@@ -10,8 +10,6 @@ export interface SystemStrategy {
 	): Promise<{ success: boolean; result: Record<string, string | number> }>;
 	getRootDrives(): Promise<{ success: boolean; result: Record<string, string | number> }>;
 	getOSVersion(): Promise<{ success: boolean; result: string }>;
-	updateRestic(): Promise<{ success: boolean; result: string }>;
-	updateRclone(): Promise<{ success: boolean; result: string }>;
 	updateAgent?(): Promise<{ success: boolean; result: string }>;
 	updateSettings(settings: DeviceSettings): Promise<{ success: boolean; result: string }>;
 	createRemoteStorage(

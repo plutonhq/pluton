@@ -471,30 +471,6 @@ describe('BaseSystemManager', () => {
 		});
 	});
 
-	describe('updateRestic / updateRclone', () => {
-		it('returns success with new version string', async () => {
-			const manager = new BaseSystemManager();
-			// Stub private method
-			(manager as any).executeUpdateScript = jest.fn().mockResolvedValue('v1.2.3');
-
-			const r1 = await manager.updateRestic();
-			expect(r1).toEqual({ success: true, result: 'v1.2.3' });
-
-			const r2 = await manager.updateRclone();
-			expect(r2).toEqual({ success: true, result: 'v1.2.3' });
-		});
-
-		it('returns failure on script error', async () => {
-			const manager = new BaseSystemManager();
-			(manager as any).executeUpdateScript = jest.fn().mockRejectedValue(new Error('bad'));
-
-			const r1 = await manager.updateRestic();
-			expect(r1.success).toBe(false);
-			const r2 = await manager.updateRclone();
-			expect(r2.success).toBe(false);
-		});
-	});
-
 	describe('updateSettings', () => {
 		it('persists restic and rclone settings via globalSettings helpers', async () => {
 			const resticSettings = {

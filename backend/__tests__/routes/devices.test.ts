@@ -52,8 +52,6 @@ describe('Device Routes', () => {
 			updateDevice: jest.fn(),
 			getMetrics: jest.fn(),
 			getBrowsePath: jest.fn(),
-			updateRestic: jest.fn(),
-			updateRclone: jest.fn(),
 		} as any;
 
 		deviceController = new DeviceController(mockDeviceService);
@@ -179,52 +177,6 @@ describe('Device Routes', () => {
 
 			expect(response.status).toBe(200);
 			expect(mockDeviceService.getBrowsePath).toHaveBeenCalled();
-		});
-	});
-
-	describe('POST /api/devices/:id/action/update/restic', () => {
-		it('should return 401 if not authenticated', async () => {
-			setupAuthMock(false);
-
-			const response = await request(app)
-				.post('/api/devices/device-1/action/update/restic')
-				.query({ version: '0.16.0' });
-
-			expect(response.status).toBe(401);
-		});
-
-		it('should update restic when authenticated', async () => {
-			mockDeviceService.updateRestic.mockResolvedValue({ success: true } as any);
-
-			const response = await request(app)
-				.post('/api/devices/device-1/action/update/restic')
-				.query({ version: '0.16.0' });
-
-			expect(response.status).toBe(200);
-			expect(mockDeviceService.updateRestic).toHaveBeenCalledWith('device-1', '0.16.0');
-		});
-	});
-
-	describe('POST /api/devices/:id/action/update/rclone', () => {
-		it('should return 401 if not authenticated', async () => {
-			setupAuthMock(false);
-
-			const response = await request(app)
-				.post('/api/devices/device-1/action/update/rclone')
-				.query({ version: '1.60.0' });
-
-			expect(response.status).toBe(401);
-		});
-
-		it('should update rclone when authenticated', async () => {
-			mockDeviceService.updateRclone.mockResolvedValue({ success: true } as any);
-
-			const response = await request(app)
-				.post('/api/devices/device-1/action/update/rclone')
-				.query({ version: '1.60.0' });
-
-			expect(response.status).toBe(200);
-			expect(mockDeviceService.updateRclone).toHaveBeenCalledWith('device-1', '1.60.0');
 		});
 	});
 });

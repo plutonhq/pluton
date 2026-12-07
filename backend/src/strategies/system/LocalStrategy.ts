@@ -35,14 +35,6 @@ export class LocalStrategy implements SystemStrategy {
 		return await this.localAgent.getOSVersion();
 	}
 
-	async updateRestic(): Promise<{ success: boolean; result: string }> {
-		return await this.localAgent.updateRestic();
-	}
-
-	async updateRclone(): Promise<{ success: boolean; result: string }> {
-		return await this.localAgent.updateRclone();
-	}
-
 	async updateSettings(settings: DeviceSettings): Promise<{ success: boolean; result: string }> {
 		return await this.localAgent.updateSettings(settings);
 	}

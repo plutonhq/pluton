@@ -38,14 +38,6 @@ export class RemoteStrategy implements SystemStrategy {
 		return await this.publishCommand('GET_OS_VERSION', {});
 	}
 
-	async updateRestic(): Promise<{ success: boolean; result: string }> {
-		return await this.publishCommand('UPDATE_RESTIC', {});
-	}
-
-	async updateRclone(): Promise<{ success: boolean; result: string }> {
-		return await this.publishCommand('UPDATE_RCLONE', {});
-	}
-
 	async updateSettings(settings: DeviceSettings): Promise<{ success: boolean; result: string }> {
 		return await this.publishCommand('UPDATE_SETTINGS', { settings });
 	}

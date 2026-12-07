@@ -116,48 +116,4 @@ export class DeviceController {
 			});
 		}
 	}
-
-	async updateRestic(req: Request, res: Response): Promise<void> {
-		if (!req.params.id || !req.query.version) {
-			res.status(400).json({
-				success: false,
-				error: 'Device ID and Restic version is required',
-			});
-			return;
-		}
-		try {
-			const response = await this.deviceService.updateRestic(
-				req.params.id,
-				req.query.version as string
-			);
-			res.json({ success: true, result: response });
-		} catch (error: any) {
-			res.status(500).json({
-				success: false,
-				error: error?.message || 'Failed to update restic',
-			});
-		}
-	}
-
-	async updateRclone(req: Request, res: Response): Promise<void> {
-		if (!req.params.id || !req.query.version) {
-			res.status(400).json({
-				success: false,
-				error: 'Device ID and Rclone version is required',
-			});
-			return;
-		}
-		try {
-			const updatedVersion = await this.deviceService.updateRclone(
-				req.params.id,
-				req.query.version as string
-			);
-			res.json({ success: true, result: updatedVersion });
-		} catch (error: any) {
-			res.status(500).json({
-				success: false,
-				error: error?.message || 'Failed to update rclone',
-			});
-		}
-	}
 }

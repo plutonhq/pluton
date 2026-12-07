@@ -13,8 +13,6 @@ export function createDeviceRouter(
 	router.put('/:id', authM, controller.updateDevice.bind(controller));
 	router.get('/:id/metrics', authM, controller.getMetrics.bind(controller));
 	router.get('/:id/browse', authM, controller.getBrowsePath.bind(controller));
-	router.post('/:id/action/update/restic', authM, controller.updateRestic.bind(controller));
-	router.post('/:id/action/update/rclone', authM, controller.updateRclone.bind(controller));
 
 	return router;
 }

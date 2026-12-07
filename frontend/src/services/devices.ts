@@ -105,34 +105,6 @@ export function useUpdateDevice() {
    });
 }
 
-// Update Dependent
-export async function updateDependent(payload: { id: string; dependent: string; newVersion: string }) {
-   const header = new Headers({ 'Content-Type': 'application/json', Accept: 'application/json' });
-   const res = await fetch(`${API_URL}/devices/${payload.id}/action/update/${payload.dependent}?version=${payload.newVersion}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: header,
-   });
-   const data = await res.json();
-   console.log('data :', data);
-   if (!data.success) {
-      throw new Error(data.error);
-   }
-   return data;
-}
-
-export function useUpdateDependent() {
-   const queryClient = useQueryClient();
-   return useMutation({
-      mutationFn: updateDependent,
-      onSuccess: (res) => {
-         // TODO: Should Display a Notification Bubble.
-         console.log('# Device Updated! :', res);
-         queryClient.invalidateQueries({ queryKey: ['devices'] });
-      },
-   });
-}
-
 // Browse Directory
 export async function browseDir(payload: { deviceId: string; path?: string }) {
    const url = new URL(`${API_URL}/devices/${payload.deviceId}/browse`);
