@@ -817,9 +817,7 @@ export class PlanService {
 		const restoreMsg =
 			'Restore was interrupted because the Pluton service stopped or restarted. It was not completed.';
 
-		// Only rows of this host. A remote device runs its own agent, which keeps
-		// running when Pluton restarts, so its in-progress rows are not orphans.
-		const isLocal = (row: { sourceId?: string | null }) => (row.sourceId || 'main') === 'main';
+		const isLocal = (row: { sourceId?: string | null }) => this.isLocalSource(row.sourceId);
 
 		const sweptBackups: Backup[] = [];
 		const orphanBackups = ((await this.backupStore.getAll()) || []).filter(
@@ -860,6 +858,14 @@ export class PlanService {
 		}
 
 		return { backups: sweptBackups, restores: sweptRestores, plans: sweptPlans };
+	}
+
+	/**
+	 * True when the source runs on this host. A remote device runs its own agent,
+	 * which keeps running when Pluton restarts, so its in-progress rows are not orphans.
+	 */
+	protected isLocalSource(sourceId?: string | null): boolean {
+		return (sourceId || 'main') === 'main';
 	}
 
 	/**
