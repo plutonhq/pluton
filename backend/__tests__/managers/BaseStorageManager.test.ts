@@ -9,6 +9,14 @@ jest.mock('../../src/utils/rclone/rclone', () => ({
 jest.mock('../../src/utils/providers', () => ({
 	providers: {},
 }));
+const mockConfig: { DISABLE_EVENT_SCRIPTS?: boolean } = {};
+jest.mock('../../src/services/ConfigService', () => ({
+	configService: {
+		get config() {
+			return mockConfig;
+		},
+	},
+}));
 
 // Mock fetch globally
 (global as any).fetch = jest.fn();
@@ -24,6 +32,7 @@ describe('BaseStorageManager', () => {
 		mockFetch = fetch as jest.MockedFunction<typeof fetch>;
 		// Reset implementations and call history
 		jest.resetAllMocks();
+		mockConfig.DISABLE_EVENT_SCRIPTS = false;
 
 		// Reinstall provider mocks after reset
 		(providers as any).s3 = {
@@ -55,16 +64,17 @@ describe('BaseStorageManager', () => {
 			expect(mockRunRcloneCommand).toHaveBeenCalledWith([
 				'config',
 				'create',
+				'--obscure',
+				'--non-interactive',
+				'--',
 				'test-remote',
 				's3',
 				'access_key_id',
 				'test-key',
 				'secret_access_key',
 				'test-secret',
-				'--obscure',
-				'--non-interactive',
 			]);
-			expect(mockRunRcloneCommand).toHaveBeenCalledWith(['lsd', 'test-remote:test-bucket']);
+			expect(mockRunRcloneCommand).toHaveBeenCalledWith(['lsd', '--', 'test-remote:test-bucket']);
 			expect(result).toEqual({
 				success: true,
 				result: 'Remote created successfully',
@@ -81,10 +91,11 @@ describe('BaseStorageManager', () => {
 			expect(mockRunRcloneCommand).toHaveBeenCalledWith([
 				'config',
 				'create',
-				'local-remote',
-				'local',
 				'--obscure',
 				'--non-interactive',
+				'--',
+				'local-remote',
+				'local',
 			]);
 			expect(result.success).toBe(true);
 		});
@@ -111,6 +122,9 @@ describe('BaseStorageManager', () => {
 			expect(mockRunRcloneCommand).toHaveBeenCalledWith([
 				'config',
 				'create',
+				'--obscure',
+				'--non-interactive',
+				'--',
 				'test-remote',
 				's3',
 				'access_key_id',
@@ -121,8 +135,6 @@ describe('BaseStorageManager', () => {
 				'us-east-1',
 				'endpoint',
 				'custom-endpoint',
-				'--obscure',
-				'--non-interactive',
 			]);
 		});
 
@@ -149,6 +161,9 @@ describe('BaseStorageManager', () => {
 			expect(mockRunRcloneCommand).toHaveBeenCalledWith([
 				'config',
 				'create',
+				'--obscure',
+				'--non-interactive',
+				'--',
 				'onedrive-remote',
 				'onedrive',
 				'client_id',
@@ -157,9 +172,54 @@ describe('BaseStorageManager', () => {
 				'drive-123',
 				'drive_type',
 				'personal',
+			]);
+		});
+
+		it('places provider flags before -- and keeps dash values as plain data', async () => {
+			(providers as any).drive = {
+				setup: jest
+					.fn()
+					.mockReturnValue(['client_id', '-id', 'client_secret', '--password-command=x', '--drive-client-credentials']),
+			};
+			mockRunRcloneCommand.mockResolvedValueOnce('created').mockResolvedValueOnce('lsd output');
+
+			await manager.createRemote('drive', 'gd', 'client', {}, { '--password-command': 'whoami' });
+
+			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(1, [
+				'config',
+				'create',
+				'--drive-client-credentials',
 				'--obscure',
 				'--non-interactive',
+				'--',
+				'gd',
+				'drive',
+				'client_id',
+				'-id',
+				'client_secret',
+				'--password-command=x',
+				'--password-command',
+				'whoami',
 			]);
+		});
+
+		it('refuses command options when DISABLE_EVENT_SCRIPTS is enabled', async () => {
+			mockConfig.DISABLE_EVENT_SCRIPTS = true;
+			(providers as any).sftp = { setup: jest.fn().mockReturnValue(['host', 'example.com']) };
+
+			const result = await manager.createRemote('sftp', 'box', 'password', {}, { ssh: 'sh -c id' });
+
+			expect(result.success).toBe(false);
+			expect(mockRunRcloneCommand).not.toHaveBeenCalled();
+		});
+
+		it('allows command options when DISABLE_EVENT_SCRIPTS is disabled', async () => {
+			(providers as any).sftp = { setup: jest.fn().mockReturnValue(['host', 'example.com']) };
+			mockRunRcloneCommand.mockResolvedValueOnce('created').mockResolvedValueOnce('lsd output');
+
+			const result = await manager.createRemote('sftp', 'box', 'password', {}, { ssh: 'ssh -p 22' });
+
+			expect(result.success).toBe(true);
 		});
 
 		it('should throw error for unsupported storage type', async () => {
@@ -196,17 +256,18 @@ describe('BaseStorageManager', () => {
 			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(1, [
 				'config',
 				'create',
+				'--obscure',
+				'--non-interactive',
+				'--',
 				'test-remote',
 				's3',
 				'access_key_id',
 				'test-key',
 				'secret_access_key',
 				'test-secret',
-				'--obscure',
-				'--non-interactive',
 			]);
-			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(2, ['lsd', 'test-remote:test-bucket']);
-			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(3, ['config', 'delete', 'test-remote']);
+			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(2, ['lsd', '--', 'test-remote:test-bucket']);
+			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(3, ['config', 'delete', '--', 'test-remote']);
 			expect(result).toEqual({
 				success: false,
 				result: 'Verification failed',
@@ -229,15 +290,16 @@ describe('BaseStorageManager', () => {
 			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(1, [
 				'config',
 				'update',
+				'--obscure',
+				'--non-interactive',
+				'--',
 				'test-remote',
 				'region',
 				'us-west-2',
 				'timeout',
 				'30',
-				'--obscure',
-				'--non-interactive',
 			]);
-			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(2, ['lsd', 'test-remote:']);
+			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(2, ['lsd', '--', 'test-remote:']);
 			expect(result).toEqual({
 				success: true,
 				result: 'Remote updated',
@@ -260,19 +322,21 @@ describe('BaseStorageManager', () => {
 			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(1, [
 				'config',
 				'update',
+				'--obscure',
+				'--non-interactive',
+				'--',
 				'test-remote',
 				'region',
 				'us-west-2',
-				'--obscure',
-				'--non-interactive',
 			]);
-			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(2, ['lsd', 'test-remote:']);
+			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(2, ['lsd', '--', 'test-remote:']);
 			expect(mockRunRcloneCommand).toHaveBeenNthCalledWith(3, [
 				'config',
 				'update',
-				'test-remote',
 				'--obscure',
 				'--non-interactive',
+				'--',
+				'test-remote',
 				'region',
 				'us-east-1',
 				'timeout',
@@ -282,6 +346,19 @@ describe('BaseStorageManager', () => {
 				success: false,
 				result: 'Verification failed',
 			});
+		});
+
+		it('refuses a new command option when DISABLE_EVENT_SCRIPTS is enabled', async () => {
+			mockConfig.DISABLE_EVENT_SCRIPTS = true;
+
+			const result = await manager.updateRemote(
+				'test-remote',
+				{ bearer_token_command: 'cat /tmp/token' },
+				{}
+			);
+
+			expect(result.success).toBe(false);
+			expect(mockRunRcloneCommand).not.toHaveBeenCalled();
 		});
 
 		it('should handle update command failure', async () => {
@@ -302,7 +379,7 @@ describe('BaseStorageManager', () => {
 
 			const result = await manager.deleteRemote('test-remote');
 
-			expect(mockRunRcloneCommand).toHaveBeenCalledWith(['config', 'delete', 'test-remote']);
+			expect(mockRunRcloneCommand).toHaveBeenCalledWith(['config', 'delete', '--', 'test-remote']);
 			expect(result).toEqual({
 				success: true,
 				result: 'Remote deleted',
@@ -390,7 +467,7 @@ token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9=value=with=equals`;
 
 			const result = await manager.verifyRemote('test-remote');
 
-			expect(mockRunRcloneCommand).toHaveBeenCalledWith(['lsd', 'test-remote:']);
+			expect(mockRunRcloneCommand).toHaveBeenCalledWith(['lsd', '--', 'test-remote:']);
 			expect(result).toEqual({
 				success: true,
 				result: 'directory listing',

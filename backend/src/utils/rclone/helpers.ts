@@ -16,6 +16,9 @@ export function isSafeRclonePath(value: string) {
 	return !RCLONE_UNSAFE_PATH.test(value);
 }
 
+/** Storage config keys whose value rclone runs as a local command (SFTP, WebDAV). */
+export const RCLONE_OPTIONS_THAT_RUN_COMMANDS = ['ssh', 'bearer_token_command'];
+
 export interface RcloneAuthSession {
 	id: string;
 	storageType: string;

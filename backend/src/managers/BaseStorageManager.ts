@@ -1,5 +1,7 @@
 import { providers } from '../utils/providers';
 import { runRcloneCommand } from '../utils/rclone/rclone';
+import { RCLONE_OPTIONS_THAT_RUN_COMMANDS } from '../utils/rclone/helpers';
+import { configService } from '../services/ConfigService';
 
 export class BaseStorageManager {
 	async createRemote(
@@ -25,13 +27,32 @@ export class BaseStorageManager {
 			}
 		}
 
-		const args = ['config', 'create', name, rcloneStorageType];
+		const blockedKey =
+			configService.config.DISABLE_EVENT_SCRIPTS === true &&
+			RCLONE_OPTIONS_THAT_RUN_COMMANDS.find(key => String(settings?.[key] ?? '').trim());
+		if (blockedKey) {
+			return {
+				success: false,
+				result: `The "${blockedKey}" option is disabled because DISABLE_EVENT_SCRIPTS is enabled.`,
+			};
+		}
+
 		const setupArgs = provider.setup(credentials, authType);
 		if (setupArgs === false) {
 			throw new Error(`Missing Required credentials.`);
 		}
 
-		args.push(...setupArgs);
+		// Provider setup returns key/value pairs plus its own flags at key positions.
+		// Flags go before '--', so no user value can be read as an rclone flag.
+		const flags: string[] = [];
+		const args: string[] = [];
+		for (let i = 0; i < setupArgs.length; ) {
+			if (setupArgs[i].startsWith('--')) {
+				flags.push(setupArgs[i++]);
+			} else {
+				args.push(setupArgs[i++], setupArgs[i++]);
+			}
+		}
 
 		// Add any additional settings
 		if (settings) {
@@ -69,16 +90,23 @@ export class BaseStorageManager {
 			}
 		}
 
-		// --obscure flag obscures all necessary values automatically.
-		// --non-interactive field prevents asking questions, and adds the config directly.
-		args.push('--obscure', '--non-interactive');
-
 		try {
-			// console.log('rclone Command: ', args.join(' '));
-			const output = await runRcloneCommand(args);
+			// --obscure flag obscures all necessary values automatically.
+			// --non-interactive field prevents asking questions, and adds the config directly.
+			const output = await runRcloneCommand([
+				'config',
+				'create',
+				...flags,
+				'--obscure',
+				'--non-interactive',
+				'--',
+				name,
+				rcloneStorageType,
+				...args,
+			]);
 
 			try {
-				const lsdOutput = await runRcloneCommand(['lsd', name + ':' + (bucketName ?? '')]);
+				const lsdOutput = await runRcloneCommand(['lsd', '--', name + ':' + (bucketName ?? '')]);
 				// console.log('lsd Success :', lsdOutput);
 				return {
 					success: true,
@@ -86,7 +114,7 @@ export class BaseStorageManager {
 				};
 			} catch (error: any) {
 				const storageListingError = (error?.message || '').split('\n')[0];
-				await runRcloneCommand(['config', 'delete', name]);
+				await runRcloneCommand(['config', 'delete', '--', name]);
 				return {
 					success: false,
 					result: storageListingError,
@@ -113,19 +141,28 @@ export class BaseStorageManager {
 		// its reset to default by rclone
 		const availableCreds = newSettings.credentials || oldSettings.credentials;
 		const bucketName = availableCreds?.bucket ? availableCreds?.bucket.trim() : '';
-		const updateArgs = ['config', 'update', name];
+		const blockedKey =
+			configService.config.DISABLE_EVENT_SCRIPTS === true &&
+			RCLONE_OPTIONS_THAT_RUN_COMMANDS.find(key => String(newSettings?.[key] ?? '').trim());
+		if (blockedKey) {
+			return {
+				success: false,
+				result: `The "${blockedKey}" option is disabled because DISABLE_EVENT_SCRIPTS is enabled.`,
+			};
+		}
+
+		// --obscure is also used on create, so passwords keep the same form after an update.
+		const updateArgs = ['config', 'update', '--obscure', '--non-interactive', '--', name];
 		Object.entries(newSettings).forEach(([key, value]) => {
 			updateArgs.push(key, value.toString());
 		});
 
 		try {
-			// console.log('rclone updateArgs :', updateArgs);
-			// --obscure is also used on create, so passwords keep the same form after an update.
-			const output = await runRcloneCommand([...updateArgs, '--obscure', '--non-interactive']);
+			const output = await runRcloneCommand(updateArgs);
 
 			// Verify the remote still works after update
 			try {
-				const lsdOutput = await runRcloneCommand(['lsd', name + ':' + (bucketName ?? '')]);
+				const lsdOutput = await runRcloneCommand(['lsd', '--', name + ':' + (bucketName ?? '')]);
 
 				return {
 					success: true,
@@ -133,7 +170,7 @@ export class BaseStorageManager {
 				};
 			} catch (error: any) {
 				// Revert to old settings
-				const revertArgs = ['config', 'update', name, '--obscure', '--non-interactive'];
+				const revertArgs = ['config', 'update', '--obscure', '--non-interactive', '--', name];
 				Object.entries(oldSettings).forEach(([key, value]) => {
 					revertArgs.push(key, value.toString());
 				});
@@ -154,7 +191,7 @@ export class BaseStorageManager {
 
 	async deleteRemote(name: string): Promise<any> {
 		try {
-			const output = await runRcloneCommand(['config', 'delete', name]);
+			const output = await runRcloneCommand(['config', 'delete', '--', name]);
 			return {
 				success: true,
 				result: output,
@@ -235,7 +272,7 @@ export class BaseStorageManager {
 
 	async verifyRemote(name: string, bucket?: string): Promise<{ success: boolean; result: string }> {
 		try {
-			const lsdOutput = await runRcloneCommand(['lsd', name + ':' + (bucket ?? '')]);
+			const lsdOutput = await runRcloneCommand(['lsd', '--', name + ':' + (bucket ?? '')]);
 			return {
 				success: true,
 				result: lsdOutput,
