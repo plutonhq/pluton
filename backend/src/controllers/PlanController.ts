@@ -24,7 +24,7 @@ export class PlanController {
 		}
 	}
 
-	async getPlan(req: Request, res: Response): Promise<void> {
+	async getPlan(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({ success: false, error: 'Plan ID is required' });
 			return;
@@ -44,7 +44,7 @@ export class PlanController {
 		}
 	}
 
-	async checkActiveBackupsOrRestore(req: Request, res: Response): Promise<void> {
+	async checkActiveBackupsOrRestore(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({ success: false, error: 'Plan ID is required' });
 			return;
@@ -101,7 +101,7 @@ export class PlanController {
 		}
 	}
 
-	async updatePlan(req: Request, res: Response): Promise<void> {
+	async updatePlan(req: Request<{ id: string }>, res: Response): Promise<void> {
 		const planPayload: undefined | NewPlanReq = req.body.plan;
 		try {
 			if (!req.params.id) {
@@ -133,7 +133,7 @@ export class PlanController {
 		}
 	}
 
-	async deletePlan(req: Request, res: Response): Promise<void> {
+	async deletePlan(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -162,7 +162,7 @@ export class PlanController {
 		}
 	}
 
-	async performBackup(req: Request, res: Response): Promise<void> {
+	async performBackup(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -184,7 +184,7 @@ export class PlanController {
 		}
 	}
 
-	async pauseBackup(req: Request, res: Response): Promise<void> {
+	async pauseBackup(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -205,7 +205,7 @@ export class PlanController {
 		}
 	}
 
-	async resumeBackup(req: Request, res: Response): Promise<void> {
+	async resumeBackup(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -226,7 +226,7 @@ export class PlanController {
 		}
 	}
 
-	async pruneBackup(req: Request, res: Response): Promise<void> {
+	async pruneBackup(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -247,7 +247,7 @@ export class PlanController {
 		}
 	}
 
-	async unlockRepo(req: Request, res: Response): Promise<void> {
+	async unlockRepo(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -271,7 +271,7 @@ export class PlanController {
 		}
 	}
 
-	async deleteReplicationStorage(req: Request, res: Response): Promise<void> {
+	async deleteReplicationStorage(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -307,7 +307,7 @@ export class PlanController {
 		}
 	}
 
-	async getLogs(req: Request, res: Response): Promise<void> {
+	async getLogs(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -329,7 +329,7 @@ export class PlanController {
 		}
 	}
 
-	async downloadLogs(req: Request, res: Response): Promise<void> {
+	async downloadLogs(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -353,7 +353,7 @@ export class PlanController {
 		}
 	}
 
-	async checkIntegrity(req: Request, res: Response): Promise<void> {
+	async checkIntegrity(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,
@@ -376,7 +376,7 @@ export class PlanController {
 		}
 	}
 
-	async repairRepo(req: Request, res: Response): Promise<void> {
+	async repairRepo(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,

@@ -24,7 +24,7 @@ export class StorageController {
 		}
 	}
 
-	async getStorage(req: Request, res: Response): Promise<void> {
+	async getStorage(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({ success: false, error: 'Storage ID is required' });
@@ -41,7 +41,7 @@ export class StorageController {
 		}
 	}
 
-	async browseStorage(req: Request, res: Response): Promise<void> {
+	async browseStorage(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({ success: false, error: 'Storage ID is required' });
 			return;
@@ -76,7 +76,7 @@ export class StorageController {
 		}
 	}
 
-	async updateStorage(req: Request, res: Response): Promise<void> {
+	async updateStorage(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({ success: false, error: 'Storage ID is required' });
@@ -101,7 +101,7 @@ export class StorageController {
 		}
 	}
 
-	async deleteStorage(req: Request, res: Response): Promise<void> {
+	async deleteStorage(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({ success: false, error: 'Storage ID is required' });
@@ -122,7 +122,7 @@ export class StorageController {
 		}
 	}
 
-	async verifyStorage(req: Request, res: Response): Promise<void> {
+	async verifyStorage(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({ success: false, error: 'Storage ID is required' });

@@ -5,7 +5,7 @@ import { SnapshotIndexEntriesQuery } from '../types/snapshotIndex';
 export class BackupController {
 	constructor(protected backupService: BackupService) {}
 
-	async getBackupDownload(req: Request, res: Response): Promise<void> {
+	async getBackupDownload(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,
@@ -34,7 +34,7 @@ export class BackupController {
 		}
 	}
 
-	async generateBackupDownload(req: Request, res: Response): Promise<void> {
+	async generateBackupDownload(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,
@@ -59,7 +59,7 @@ export class BackupController {
 		}
 	}
 
-	async getSnapshotFiles(req: Request, res: Response): Promise<void> {
+	async getSnapshotFiles(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,
@@ -88,7 +88,7 @@ export class BackupController {
 		});
 	}
 
-	async startSnapshotIndex(req: Request, res: Response): Promise<void> {
+	async startSnapshotIndex(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			const replicationId = req.query.replicationId as string | undefined;
 			const result = await this.backupService.startSnapshotIndex(req.params.id, replicationId);
@@ -98,7 +98,7 @@ export class BackupController {
 		}
 	}
 
-	async getSnapshotIndexStatus(req: Request, res: Response): Promise<void> {
+	async getSnapshotIndexStatus(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			const replicationId = req.query.replicationId as string | undefined;
 			const result = await this.backupService.getSnapshotIndexStatus(req.params.id, replicationId);
@@ -108,7 +108,7 @@ export class BackupController {
 		}
 	}
 
-	async getSnapshotIndexEntries(req: Request, res: Response): Promise<void> {
+	async getSnapshotIndexEntries(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			const { dir, sort, order, offset, limit, q, replicationId } = req.query;
 			const result = await this.backupService.getSnapshotIndexEntries(
@@ -129,7 +129,7 @@ export class BackupController {
 		}
 	}
 
-	async getSnapshotIndexDirs(req: Request, res: Response): Promise<void> {
+	async getSnapshotIndexDirs(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			const { parent, depth, offset, limit, replicationId } = req.query;
 			const result = await this.backupService.getSnapshotIndexDirs(
@@ -148,7 +148,7 @@ export class BackupController {
 		}
 	}
 
-	async getSnapshotIndexSelection(req: Request, res: Response): Promise<void> {
+	async getSnapshotIndexSelection(req: Request<{ id: string }>, res: Response): Promise<void> {
 		const { includes, excludes } = req.body || {};
 		if (!Array.isArray(includes) || !Array.isArray(excludes)) {
 			res.status(400).json({ success: false, error: 'includes and excludes are required' });
@@ -167,7 +167,7 @@ export class BackupController {
 		}
 	}
 
-	async cancelBackupDownload(req: Request, res: Response): Promise<void> {
+	async cancelBackupDownload(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,
@@ -190,7 +190,7 @@ export class BackupController {
 		}
 	}
 
-	async deleteBackup(req: Request, res: Response): Promise<void> {
+	async deleteBackup(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -211,7 +211,7 @@ export class BackupController {
 		}
 	}
 
-	async getBackupProgress(req: Request, res: Response): Promise<void> {
+	async getBackupProgress(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id || !req.query.sourceId || !req.query.sourceType) {
 			res.status(400).json({
 				success: false,
@@ -232,7 +232,7 @@ export class BackupController {
 		}
 	}
 
-	async cancelBackup(req: Request, res: Response): Promise<void> {
+	async cancelBackup(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id || !req.query.planId) {
 			res.status(400).json({
 				success: false,
@@ -257,7 +257,7 @@ export class BackupController {
 		}
 	}
 
-	async updateBackup(req: Request, res: Response): Promise<void> {
+	async updateBackup(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,
@@ -284,7 +284,7 @@ export class BackupController {
 		}
 	}
 
-	async retryFailedReplications(req: Request, res: Response): Promise<void> {
+	async retryFailedReplications(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,

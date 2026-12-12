@@ -34,7 +34,7 @@ export class SettingsController {
 		}
 	}
 
-	async getSettings(req: Request, res: Response): Promise<void> {
+	async getSettings(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,
@@ -57,7 +57,7 @@ export class SettingsController {
 		}
 	}
 
-	async updateSettings(req: Request, res: Response): Promise<void> {
+	async updateSettings(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id || !req.body.settings) {
 			res.status(400).json({
 				success: false,
@@ -120,7 +120,7 @@ export class SettingsController {
 		}
 	}
 
-	async getAppLogs(req: Request, res: Response): Promise<void> {
+	async getAppLogs(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -192,7 +192,7 @@ export class SettingsController {
 		}
 	}
 
-	async finalizeTwoFactorSetup(req: Request, res: Response): Promise<void> {
+	async finalizeTwoFactorSetup(req: Request<{ id: string }>, res: Response): Promise<void> {
 		const { code } = req.body;
 		const settingsId = parseInt(req.params.id, 10);
 
@@ -226,7 +226,7 @@ export class SettingsController {
 		}
 	}
 
-	async disableTwoFactorAuth(req: Request, res: Response): Promise<void> {
+	async disableTwoFactorAuth(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			await this.settingsService.disableTwoFactorAuth(parseInt(req.params.id, 10));
 			res.status(200).json({ success: true });
@@ -259,7 +259,7 @@ export class SettingsController {
 		}
 	}
 
-	async downloadSelfBackup(req: Request, res: Response): Promise<void> {
+	async downloadSelfBackup(req: Request<{ blobName: string }>, res: Response): Promise<void> {
 		const blobName = req.params.blobName;
 		if (!blobName) {
 			res.status(400).json({ success: false, error: 'Backup name is required' });

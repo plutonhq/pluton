@@ -159,7 +159,7 @@ export async function packPayload(opts: {
 	const tarPack = pack();
 	const chunks: Buffer[] = [];
 	const collected = new Promise<Buffer>((resolve, reject) => {
-		tarPack.on('data', (c: Buffer) => chunks.push(c));
+		tarPack.on('data', (c) => chunks.push(c as Buffer));
 		tarPack.on('end', () => resolve(Buffer.concat(chunks)));
 		tarPack.on('error', reject);
 	});
@@ -249,7 +249,7 @@ export async function unpackPayload(tar: Buffer, destDir: string): Promise<Paylo
 			}
 
 			const buf: Buffer[] = [];
-			stream.on('data', (c: Buffer) => buf.push(c));
+			stream.on('data', (c) => buf.push(c as Buffer));
 			stream.on('error', reject);
 			stream.on('end', () => {
 				try {

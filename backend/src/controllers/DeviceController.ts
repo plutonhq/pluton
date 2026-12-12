@@ -16,7 +16,7 @@ export class DeviceController {
 		}
 	}
 
-	async getDevice(req: Request, res: Response): Promise<void> {
+	async getDevice(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -49,7 +49,7 @@ export class DeviceController {
 		}
 	}
 
-	async updateDevice(req: Request, res: Response): Promise<void> {
+	async updateDevice(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({
@@ -77,7 +77,7 @@ export class DeviceController {
 		}
 	}
 
-	async getMetrics(req: Request, res: Response): Promise<void> {
+	async getMetrics(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,
@@ -96,7 +96,7 @@ export class DeviceController {
 		}
 	}
 
-	async getBrowsePath(req: Request, res: Response): Promise<void> {
+	async getBrowsePath(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,

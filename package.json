@@ -16,16 +16,17 @@
     "publish:packages": "pnpm run publish:backend && pnpm run publish:frontend",
     "dev:backend": "pnpm --filter @plutonhq/core-backend dev",
     "dev:frontend": "pnpm --filter @plutonhq/core-frontend dev",
-    "dev": "concurrently \"pnpm dev:backend\" \"pnpm dev:frontend\" "
+    "dev": "concurrently \"pnpm dev:backend\" \"pnpm dev:frontend\" ",
+    "update:packages": "pnpm update -i --latest -r"
   },
   "devDependencies": {
-    "@yao-pkg/pkg": "6.25.0",
-    "compressing": "^2.1.5",
+    "@yao-pkg/pkg": "6.26.3",
+    "compressing": "^2.1.6",
     "concurrently": "^10.0.6",
     "prettier": "^3.0.0",
-    "release-please": "^17.11.2",
-    "syncpack": "^15.3.3",
-    "turbo": "^2.6.0",
+    "release-please": "^17.12.0",
+    "syncpack": "^15.5.0",
+    "turbo": "^2.11.14",
     "typescript": "^5.9.3",
     "unbzip2-stream": "^1.4.3"
   },

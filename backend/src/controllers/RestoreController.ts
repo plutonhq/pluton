@@ -27,7 +27,7 @@ export class RestoreController {
 		}
 	}
 
-	async getRestore(req: Request, res: Response): Promise<void> {
+	async getRestore(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({ success: false, error: 'Restore ID is required' });
@@ -45,7 +45,7 @@ export class RestoreController {
 		}
 	}
 
-	async getRestoreStats(req: Request, res: Response): Promise<void> {
+	async getRestoreStats(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({ success: false, error: 'Restore ID is required' });
@@ -66,7 +66,7 @@ export class RestoreController {
 		}
 	}
 
-	async deleteRestore(req: Request, res: Response): Promise<void> {
+	async deleteRestore(req: Request<{ id: string }>, res: Response): Promise<void> {
 		try {
 			if (!req.params.id) {
 				res.status(400).json({ success: false, error: 'Restore ID is required' });
@@ -156,7 +156,7 @@ export class RestoreController {
 		}
 	}
 
-	async getRestoreProgress(req: Request, res: Response): Promise<void> {
+	async getRestoreProgress(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id || !req.query.sourceId || !req.query.sourceType || !req.query.planId) {
 			res.status(400).json({
 				success: false,
@@ -177,7 +177,7 @@ export class RestoreController {
 		}
 	}
 
-	async cancelRestore(req: Request, res: Response): Promise<void> {
+	async cancelRestore(req: Request<{ id: string }>, res: Response): Promise<void> {
 		if (!req.params.id) {
 			res.status(400).json({
 				success: false,
