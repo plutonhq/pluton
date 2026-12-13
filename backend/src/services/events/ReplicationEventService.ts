@@ -169,7 +169,7 @@ export class ReplicationEventService {
 				data.planId,
 				data.backupId,
 				data.sourceRepoPath,
-				data.encryption,
+				{ encryption: data.encryption, compression: data.compression },
 				resolvedStorages,
 				data.pruneSettings as any,
 				data.concurrent,

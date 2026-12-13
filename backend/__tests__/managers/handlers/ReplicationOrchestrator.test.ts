@@ -87,6 +87,7 @@ describe('ReplicationOrchestrator', () => {
 			},
 			prune: { snapCount: 5, policy: 'forgetByAge' },
 			encryption: true,
+			compression: false,
 			retries: 0,
 			retryDelay: 0,
 		},
@@ -169,7 +170,7 @@ describe('ReplicationOrchestrator', () => {
 				planId,
 				backupId,
 				'rclone:source-storage:/source/path',
-				true, // encryption
+				{ encryption: true, compression: false },
 				[
 					{
 						replicationId: 'rep-1',

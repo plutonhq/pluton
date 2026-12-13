@@ -185,6 +185,8 @@ export interface PlanBackupSettings {
 	replication?: PlanReplicationSettings;
 }
 
+export type ReplicationRepoConfig = Pick<PlanBackupSettings, 'encryption' | 'compression'>;
+
 export type PlanError = {
 	message: string;
 	code: string;

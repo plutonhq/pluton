@@ -6,7 +6,7 @@ import { processManager } from '../ProcessManager';
 import { PruneHandler } from './PruneHandler';
 import { ProgressManager } from '../ProgressManager';
 import { configService } from '../../services/ConfigService';
-import { PlanPrune } from '../../types/plans';
+import { PlanPrune, ReplicationRepoConfig } from '../../types/plans';
 import { BackupMirror } from '../../types/backups';
 import { ResolvedReplicationStorage } from '../../types/events';
 
@@ -31,13 +31,13 @@ export class ReplicationHandler {
 		planId: string,
 		backupId: string,
 		sourceRepoPath: string,
-		sourceEncryption: boolean,
+		repoConfig: ReplicationRepoConfig,
 		resolvedStorages: ResolvedReplicationStorage[],
 		pruneSettings: PlanPrune,
 		concurrent: boolean,
 		retryInfo: { attempts: number; maxAttempts: number }
 	): Promise<BackupMirror[]> {
-		const password = sourceEncryption ? configService.config.ENCRYPTION_KEY : '';
+		const password = repoConfig.encryption ? configService.config.ENCRYPTION_KEY : '';
 
 		// Initialize replication progress entries
 		const replicationInfos = resolvedStorages.map(s => ({
@@ -57,7 +57,7 @@ export class ReplicationHandler {
 						backupId,
 						sourceRepoPath,
 						password,
-						sourceEncryption,
+						repoConfig,
 						storage,
 						pruneSettings,
 						retryInfo
@@ -89,7 +89,7 @@ export class ReplicationHandler {
 					backupId,
 					sourceRepoPath,
 					password,
-					sourceEncryption,
+					repoConfig,
 					resolvedStorages[i],
 					pruneSettings,
 					retryInfo
@@ -108,12 +108,13 @@ export class ReplicationHandler {
 		backupId: string,
 		sourceRepoPath: string,
 		password: string,
-		encryption: boolean,
+		repoConfig: ReplicationRepoConfig,
 		storage: ResolvedReplicationStorage,
 		pruneSettings: PlanPrune,
 		retryInfo: { attempts: number; maxAttempts: number }
 	): Promise<BackupMirror> {
 		const { replicationId, storageId, storagePath, storageName, storageType } = storage;
+		const { encryption, compression } = repoConfig;
 		const mirror: BackupMirror = {
 			replicationId,
 			storageId,
@@ -238,6 +239,8 @@ export class ReplicationHandler {
 				`plan-${planId}`,
 				'--tag',
 				`backup-${backupId}`,
+				'--compression',
+				compression ? 'auto' : 'off',
 			];
 			if (!encryption) {
 				copyArgs.push('--insecure-no-password');

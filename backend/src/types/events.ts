@@ -222,6 +222,7 @@ export interface ReplicationRetryEvent {
 	failedReplicationIds: string[];
 	sourceRepoPath: string;
 	encryption: boolean;
+	compression: boolean;
 	replicationStorages: {
 		replicationId: string;
 		storageId: string;

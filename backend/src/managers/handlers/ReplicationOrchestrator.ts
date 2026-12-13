@@ -5,6 +5,7 @@ import { ProgressManager } from '../ProgressManager';
 import { ReplicationHandler } from './ReplicationHandler';
 import { BackupMirror } from '../../types/backups';
 import { ResolvedReplicationStorage } from '../../types/events';
+import { ReplicationRepoConfig } from '../../types/plans';
 
 /**
  * Orchestrates the full replication lifecycle: init handshake, snapshot copy
@@ -36,7 +37,8 @@ export class ReplicationOrchestrator {
 		options: Record<string, any>,
 		skipPrune = false
 	): Promise<void> {
-		const { replication, encryption } = options.settings;
+		const { replication, encryption, compression } = options.settings;
+		const repoConfig: ReplicationRepoConfig = { encryption, compression: !!compression };
 		const prune = skipPrune
 			? { ...options.settings.prune, policy: 'disable' }
 			: options.settings.prune;
@@ -63,7 +65,7 @@ export class ReplicationOrchestrator {
 				planId,
 				backupId,
 				sourceRepoPath,
-				encryption,
+				repoConfig,
 				resolvedStorages,
 				prune,
 				replication.concurrent,
@@ -73,7 +75,7 @@ export class ReplicationOrchestrator {
 			// Retry failed mirrors up to maxRetries times
 			results = await this.retryLoop(planId, backupId, results, resolvedStorages, {
 				sourceRepoPath,
-				encryption,
+				repoConfig,
 				prune,
 				concurrent: replication.concurrent,
 				maxRetries,
@@ -129,7 +131,8 @@ export class ReplicationOrchestrator {
 		failedReplicationIds: string[]
 	): Promise<BackupMirror[]> {
 		try {
-			const { replication, prune, encryption } = options.settings;
+			const { replication, prune, encryption, compression } = options.settings;
+			const repoConfig: ReplicationRepoConfig = { encryption, compression: !!compression };
 			const sourceRepoPath = generateResticRepoPath(
 				options.storage.name,
 				options.storagePath || ''
@@ -164,7 +167,7 @@ export class ReplicationOrchestrator {
 				planId,
 				backupId,
 				sourceRepoPath,
-				encryption,
+				repoConfig,
 				resolvedStorages,
 				prune,
 				replication.concurrent,
@@ -221,7 +224,7 @@ export class ReplicationOrchestrator {
 		resolvedStorages: ResolvedReplicationStorage[],
 		ctx: {
 			sourceRepoPath: string;
-			encryption: boolean;
+			repoConfig: ReplicationRepoConfig;
 			prune: any;
 			concurrent: boolean;
 			maxRetries: number;
@@ -277,7 +280,7 @@ export class ReplicationOrchestrator {
 				planId,
 				backupId,
 				ctx.sourceRepoPath,
-				ctx.encryption,
+				ctx.repoConfig,
 				failedStorages,
 				ctx.prune,
 				ctx.concurrent,

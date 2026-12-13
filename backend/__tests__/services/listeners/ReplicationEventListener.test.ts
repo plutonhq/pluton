@@ -185,6 +185,7 @@ describe('ReplicationEventListener', () => {
 				failedReplicationIds: ['rep-1'],
 				sourceRepoPath: '/source/repo',
 				encryption: true,
+				compression: true,
 				replicationStorages: [
 					{
 						replicationId: 'rep-1',
