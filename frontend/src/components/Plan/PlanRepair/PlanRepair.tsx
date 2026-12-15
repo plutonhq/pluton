@@ -215,7 +215,7 @@ const PlanRepair = ({ planId, errorType, replicationId, onClose, onOpenIntegrity
    return (
       <SidePanel
          title="Check Backup Integrity"
-         icon={'integrity'}
+         icon={<Icon type={'integrity'} size={20} />}
          // errorMessage={integrityCheckMutation.error?.message}
          close={() => onClose()}
          width="800px"
