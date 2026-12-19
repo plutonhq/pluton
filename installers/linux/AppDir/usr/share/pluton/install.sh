@@ -18,6 +18,10 @@ CONFIG_DIR="/etc/pluton"
 SERVICE_FILE="/etc/systemd/system/pluton.service"
 ENV_FILE="${CONFIG_DIR}/pluton.env"
 ENC_ENV_FILE="${CONFIG_DIR}/pluton.enc.env"
+CRED_NAME="pluton.encryption_key"
+CRED_DIR="/etc/credstore.encrypted"
+CRED_FILE="${CRED_DIR}/${CRED_NAME}"
+CRED_DROPIN="/etc/systemd/system/pluton.service.d/10-credentials.conf"
 HELPER_BASE_URL="https://dl.usepluton.com/deps/pluton-helper/linux-helper"
 HELPER_PATH="/usr/bin/pluton-helper"
 PLUTON_USER="pluton"
@@ -26,6 +30,21 @@ PLUTON_GROUP="pluton"
 # Default configuration
 DEFAULT_PORT=5173
 DEFAULT_MAX_CONCURRENT=2
+
+CLI_USE_SYSTEMD_CREDENTIAL=false
+# Set by the AppImage runtime; the fallback is the released file name.
+APPIMAGE_CMD="${APPIMAGE:-./Pluton-$(uname -m).AppImage}"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --install) shift ;;
+        --use-systemd-credential) CLI_USE_SYSTEMD_CREDENTIAL=true; shift ;;
+        *)
+            echo -e "${RED}Error: Unknown option: $1${NC}"
+            echo "Usage: sudo ${APPIMAGE_CMD} --install [--use-systemd-credential]"
+            exit 1
+            ;;
+    esac
+done
 
 echo -e "${BLUE}"
 echo "╔═══════════════════════════════════════════════════════════╗"
@@ -51,6 +70,89 @@ if [ ${#missing[@]} -gt 0 ]; then
     echo -e "${RED}Error: Missing required commands: ${missing[*]}${NC}"
     echo "Please install them and try again."
     exit 1
+fi
+
+systemd_credential_enabled() {
+    [ -f "${CRED_DROPIN}" ] || { [ "$CLI_USE_SYSTEMD_CREDENTIAL" = true ] && [ -f "${CRED_FILE}" ]; }
+}
+
+require_systemd_creds() {
+    local version
+    version=$(systemctl --version 2>/dev/null | head -n 1 | awk '{print $2}')
+    version="${version%%[!0-9]*}"
+    if ! command -v systemd-creds >/dev/null 2>&1 || [ -z "$version" ] || [ "$version" -lt 250 ]; then
+        echo -e "${RED}Error: --use-systemd-credential needs systemd 250+ with systemd-creds (found: systemd ${version:-unknown}).${NC}"
+        exit 1
+    fi
+}
+
+setup_systemd_credential() {
+    local key="" line name value tmp_file
+    echo "  Setting up the encrypted systemd credential..."
+
+    # Split at the first '=' only: IFS='=' read drops a trailing '=' of a base64 key
+    if [ -f "${ENC_ENV_FILE}" ]; then
+        while IFS= read -r line || [ -n "$line" ]; do
+            case "$line" in *=*) ;; *) continue ;; esac
+            name="${line%%=*}"
+            name="${name//[[:space:]]/}"
+            value="${line#*=}"
+            value="${value#"${value%%[![:space:]]*}"}"
+            value="${value%"${value##*[![:space:]]}"}"
+            if { [ "$name" = "PLUTON_ENCRYPTION_KEY" ] || [ "$name" = "ENCRYPTION_KEY" ]; } && [ -n "$value" ]; then
+                key="$value"
+                break
+            fi
+        done < "${ENC_ENV_FILE}"
+    fi
+    if [ -z "$key" ]; then
+        if ! systemd_credential_enabled; then
+            echo -e "${YELLOW}Complete the setup in the browser, then run: sudo ${APPIMAGE_CMD} --install --use-systemd-credential${NC}"
+            return 0
+        fi
+        if [ ! -f "${CRED_FILE}" ]; then
+            echo -e "${RED}Error: No encryption key found in ${ENC_ENV_FILE} and no credential at ${CRED_FILE}.${NC}"
+            exit 1
+        fi
+        echo -e "  ${GREEN}✓${NC} Systemd credential already enabled (${CRED_FILE})"
+    else
+        [ -d "${CRED_DIR}" ] || mkdir -m 700 "${CRED_DIR}"
+        tmp_file=$(mktemp "${CRED_DIR}/.${CRED_NAME}.XXXXXX")
+        if ! printf '%s' "$key" | systemd-creds encrypt --name="${CRED_NAME}" - "${tmp_file}" \
+            || [ "$(systemd-creds decrypt --name="${CRED_NAME}" "${tmp_file}" - 2>/dev/null)" != "$key" ]; then
+            rm -f "${tmp_file}"
+            echo -e "${RED}Error: Could not create or verify the systemd credential.${NC}"
+            echo "The encryption key is still in ${ENC_ENV_FILE}. Start the service with: sudo systemctl start pluton"
+            exit 1
+        fi
+        chmod 600 "${tmp_file}"
+        mv -f "${tmp_file}" "${CRED_FILE}"
+    fi
+
+    mkdir -p "$(dirname "${CRED_DROPIN}")"
+    {
+        printf '# Managed by the Pluton installer (--use-systemd-credential)\n'
+        printf '[Service]\n'
+        printf 'LoadCredentialEncrypted=%s:%s\n' "${CRED_NAME}" "${CRED_FILE}"
+    } > "${CRED_DROPIN}"
+    chmod 644 "${CRED_DROPIN}"
+
+    if [ -n "$key" ]; then
+        {
+            printf '# Pluton Encryption Key\n'
+            printf '# The key is stored as an encrypted systemd credential:\n'
+            printf '#   %s\n' "${CRED_FILE}"
+        } > "${ENC_ENV_FILE}"
+        chown "${PLUTON_USER}:${PLUTON_GROUP}" "${ENC_ENV_FILE}"
+        chmod 600 "${ENC_ENV_FILE}"
+        echo -e "  ${GREEN}✓${NC} Encryption key stored at ${CRED_FILE}"
+        echo -e "${YELLOW}Keep a copy of your encryption key in a safe place outside this server. If the TPM or the host key changes, that copy is the only way to read your backups.${NC}"
+    fi
+    systemctl daemon-reload
+}
+
+if [ "$CLI_USE_SYSTEMD_CREDENTIAL" = true ]; then
+    require_systemd_creds
 fi
 
 detect_architecture() {
@@ -191,6 +293,13 @@ if systemctl is-active --quiet pluton 2>/dev/null \
     || [ -f "${SERVICE_FILE}" ] \
     || check_leftover_data; then
     IS_UPGRADE=true
+fi
+
+if [ -f "${CRED_FILE}" ] && ! systemd_credential_enabled \
+    && ! grep -Eqs '^[[:space:]]*(PLUTON_)?ENCRYPTION_KEY[[:space:]]*=[[:space:]]*[^[:space:]]' "${ENC_ENV_FILE}"; then
+    echo -e "${RED}Error: Found an encrypted key at ${CRED_FILE}, but the systemd credential is not enabled.${NC}"
+    echo "Run: sudo ${APPIMAGE_CMD} --install --use-systemd-credential"
+    exit 1
 fi
 
 # Check if already installed
@@ -389,6 +498,10 @@ EOF
 
 # Update desktop database
 update-desktop-database /usr/share/applications 2>/dev/null || true
+
+if [ "$CLI_USE_SYSTEMD_CREDENTIAL" = true ]; then
+    setup_systemd_credential
+fi
 
 # Reload systemd and enable service
 echo "  Enabling service..."

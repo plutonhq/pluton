@@ -234,6 +234,41 @@ describe('ConfigService', () => {
 		expect(mockConsoleError).toHaveBeenCalledWith(expect.stringContaining('ENCRYPTION_KEY'));
 	});
 
+	describe('systemd credential', () => {
+		const credentialsDir = '/run/credentials/pluton.service';
+
+		beforeEach(() => {
+			mockExistsSync.mockReturnValue(false);
+			mockReadFileSync.mockImplementation(((filePath: fs.PathOrFileDescriptor) => {
+				if (String(filePath).endsWith('pluton.encryption_key')) {
+					return 'credential_encryption_key\n';
+				}
+				throw new Error('ENOENT');
+			}) as typeof fs.readFileSync);
+		});
+
+		it('should load ENCRYPTION_KEY from the credential when no other source has it', async () => {
+			const env: Record<string, string> = { ...validBaseEnv };
+			delete env.ENCRYPTION_KEY;
+			process.env = { ...env, NODE_ENV: 'production', CREDENTIALS_DIRECTORY: credentialsDir };
+
+			const { configService } = await import('../../src/services/ConfigService');
+
+			expect(configService.config.ENCRYPTION_KEY).toBe('credential_encryption_key');
+			expect(mockExit).not.toHaveBeenCalled();
+		});
+
+		it('should prefer the env key over the credential and warn', async () => {
+			const mockWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+			process.env = { ...validBaseEnv, NODE_ENV: 'production', CREDENTIALS_DIRECTORY: credentialsDir };
+
+			const { configService } = await import('../../src/services/ConfigService');
+
+			expect(configService.config.ENCRYPTION_KEY).toBe(validBaseEnv.ENCRYPTION_KEY);
+			expect(mockWarn).toHaveBeenCalledWith(expect.stringContaining('systemd credential'));
+		});
+	});
+
 	describe('CLI command invocations', () => {
 		// The fail-fast exists to stop the *app* booting broken. A CLI command never boots the
 		// app, and on docker/server installs the server's credentials are legitimately absent

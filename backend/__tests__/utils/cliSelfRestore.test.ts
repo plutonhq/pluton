@@ -228,7 +228,8 @@ describe('buildCompletionMessage', () => {
 	it('tells server users the key is already handled, since systemd reads the file we wrote', () => {
 		const msg = buildCompletionMessage(server);
 		expect(msg).toMatch(/etc\/pluton\/pluton\.enc\.env/);
-		expect(msg).toMatch(/Nothing more to do for the key/);
+		expect(msg).toMatch(/Without a systemd credential, nothing more is needed for the key/);
+		expect(msg).toMatch(/--upgrade --use-systemd-credential/);
 	});
 
 	it('points server users at pluton.env for credentials, not the old password', () => {

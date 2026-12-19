@@ -53,6 +53,42 @@ describe('envFileHelpers', () => {
 		});
 	});
 
+	// ── readEncryptionKeyFromCredential ────────────────────────────────────────
+
+	describe('readEncryptionKeyFromCredential', () => {
+		const originalCredDir = process.env.CREDENTIALS_DIRECTORY;
+		afterEach(() => {
+			if (originalCredDir === undefined) delete process.env.CREDENTIALS_DIRECTORY;
+			else process.env.CREDENTIALS_DIRECTORY = originalCredDir;
+		});
+
+		it('should return null when CREDENTIALS_DIRECTORY is not set', () => {
+			delete process.env.CREDENTIALS_DIRECTORY;
+			const { readEncryptionKeyFromCredential } = loadModule();
+			expect(readEncryptionKeyFromCredential()).toBeNull();
+		});
+
+		it('should return null when the credential file is missing', () => {
+			process.env.CREDENTIALS_DIRECTORY = tmpDir;
+			const { readEncryptionKeyFromCredential } = loadModule();
+			expect(readEncryptionKeyFromCredential()).toBeNull();
+		});
+
+		it('should return the trimmed credential value', () => {
+			fs.writeFileSync(path.join(tmpDir, 'pluton.encryption_key'), 'cred-key-789\n');
+			process.env.CREDENTIALS_DIRECTORY = tmpDir;
+			const { readEncryptionKeyFromCredential } = loadModule();
+			expect(readEncryptionKeyFromCredential()).toBe('cred-key-789');
+		});
+
+		it('should return null for an empty credential file', () => {
+			fs.writeFileSync(path.join(tmpDir, 'pluton.encryption_key'), '  \n');
+			process.env.CREDENTIALS_DIRECTORY = tmpDir;
+			const { readEncryptionKeyFromCredential } = loadModule();
+			expect(readEncryptionKeyFromCredential()).toBeNull();
+		});
+	});
+
 	// ── readEncryptionKeyFromEnvFile ───────────────────────────────────────────
 
 	describe('readEncryptionKeyFromEnvFile', () => {

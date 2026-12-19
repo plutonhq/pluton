@@ -55,6 +55,23 @@ export function readEncryptionKeyFromEnvFile(dataDir: string): string | null {
 	}
 }
 
+const CREDENTIAL_NAME = 'pluton.encryption_key';
+
+/**
+ * Read the ENCRYPTION_KEY from the systemd credential (LoadCredentialEncrypted=pluton.encryption_key).
+ * Returns null when the service has no credential.
+ */
+export function readEncryptionKeyFromCredential(): string | null {
+	const credentialsDir = process.env.CREDENTIALS_DIRECTORY;
+	if (!credentialsDir) return null;
+	try {
+		const value = fs.readFileSync(path.join(credentialsDir, CREDENTIAL_NAME), 'utf-8').trim();
+		return value || null;
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Write the ENCRYPTION_KEY to pluton.enc.env with strict file permissions.
  * Creates the file if it doesn't exist; overwrites if it does.

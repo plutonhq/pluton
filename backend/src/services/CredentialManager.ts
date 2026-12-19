@@ -5,6 +5,7 @@ import path from 'path';
 import { appPaths } from '../utils/AppPaths';
 import {
 	readEncryptionKeyFromEnvFile,
+	readEncryptionKeyFromCredential,
 	writeEncryptionKeyToEnvFile,
 	applyStrictPermissions,
 } from '../utils/envFileHelpers';
@@ -161,7 +162,9 @@ class CredentialManager {
 		config?: Record<string, any>;
 	}> {
 		// --- Step 1: Try loading ENCRYPTION_KEY from pluton.enc.env ---
-		let encryptionKey = readEncryptionKeyFromEnvFile(this.dataDir);
+		const envFileKey = readEncryptionKeyFromEnvFile(this.dataDir);
+		let encryptionKey = envFileKey || readEncryptionKeyFromCredential();
+		const keySource = !envFileKey && encryptionKey ? 'systemd credential' : 'env file';
 
 		// --- Step 2: If no env file, try migrating from keyring (legacy) ---
 		if (!encryptionKey) {
@@ -218,7 +221,7 @@ class CredentialManager {
 
 		if (existingPasswordHash && existingUserName) {
 			console.log(
-				'✅ [CredentialManager] Credentials loaded (ENCRYPTION_KEY from env file, auth from keys.json).'
+				`✅ [CredentialManager] Credentials loaded (ENCRYPTION_KEY from ${keySource}, auth from keys.json).`
 			);
 			return {
 				loaded: true,

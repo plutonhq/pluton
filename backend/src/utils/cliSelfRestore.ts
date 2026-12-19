@@ -240,7 +240,10 @@ export function buildCompletionMessage(env: {
 		return (
 			done +
 			'\n   The encryption key from your backup was written to /etc/pluton/pluton.enc.env,\n' +
-			'   which the service reads on start. Nothing more to do for the key.\n' +
+			'   which the service reads on start.\n' +
+			'   Without a systemd credential, nothing more is needed for the key.\n' +
+			'   With a systemd credential, run the installer with\n' +
+			'   --upgrade --use-systemd-credential to encrypt the key again.\n' +
 			'\n   Then: sudo systemctl start pluton\n' +
 			'   Log in with the PLUTON_USER_NAME / PLUTON_USER_PASSWORD in /etc/pluton/pluton.env.\n' +
 			'   Those override the restored account, so they are your credentials now, not the old ones.\n'

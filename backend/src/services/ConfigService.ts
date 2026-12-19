@@ -4,7 +4,11 @@ import { appPaths } from '../utils/AppPaths';
 import path from 'path';
 import { requiresDesktopSetup } from '../utils/installHelpers';
 import { isCliCommandInvocation } from '../utils/cliCommands';
-import { readEncryptionKeyFromEnvFile, verifyFilePermissions } from '../utils/envFileHelpers';
+import {
+	readEncryptionKeyFromCredential,
+	readEncryptionKeyFromEnvFile,
+	verifyFilePermissions,
+} from '../utils/envFileHelpers';
 import { credentialManager } from './CredentialManager';
 
 const booleanFlag = z.union([z.boolean(), z.stringbool()]);
@@ -139,6 +143,20 @@ class ConfigService {
 			if (envFileKey) {
 				normalizedEnv.ENCRYPTION_KEY = envFileKey;
 				console.log('[ConfigService] Loaded ENCRYPTION_KEY from pluton.enc.env');
+			}
+		}
+
+		// 1c. systemd credential is read last, so a key written to pluton.enc.env (e.g. by self-restore) wins
+		const credentialKey = readEncryptionKeyFromCredential();
+		if (credentialKey) {
+			if (!normalizedEnv.ENCRYPTION_KEY) {
+				normalizedEnv.ENCRYPTION_KEY = credentialKey;
+				console.log('[ConfigService] Loaded ENCRYPTION_KEY from systemd credential');
+			} else {
+				console.warn(
+					'⚠️  [ConfigService] ENCRYPTION_KEY is set in pluton.enc.env and in the systemd credential. ' +
+						'Using pluton.enc.env. Run the installer with --upgrade --use-systemd-credential to remove the plaintext key.'
+				);
 			}
 		}
 

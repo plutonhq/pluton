@@ -34,6 +34,10 @@ CONFIG_DIR="/etc/pluton"
 SERVICE_FILE="/etc/systemd/system/pluton.service"
 ENV_FILE="${CONFIG_DIR}/pluton.env"
 ENC_ENV_FILE="${CONFIG_DIR}/pluton.enc.env"
+CRED_NAME="pluton.encryption_key"
+CRED_DIR="/etc/credstore.encrypted"
+CRED_FILE="${CRED_DIR}/${CRED_NAME}"
+CRED_DROPIN="/etc/systemd/system/pluton.service.d/10-credentials.conf"
 HELPER_PATH="/usr/bin/pluton-helper"
 PLUTON_USER="pluton"
 PLUTON_GROUP="pluton"
@@ -55,6 +59,7 @@ CLI_USER_PASSWORD=""
 CLI_CONFIG_FILE=""
 CLI_UPGRADE=false
 CLI_NON_INTERACTIVE=false
+CLI_USE_SYSTEMD_CREDENTIAL=false
 CLI_VERSION="latest"
 
 # Print banner
@@ -79,6 +84,7 @@ print_usage() {
     echo "  --config <file>            Path to .env config file"
     echo "  --upgrade                  Upgrade existing installation (preserve data)"
     echo "  --non-interactive          Run without prompts (requires all credentials)"
+    echo "  --use-systemd-credential   Store the encryption key as an encrypted systemd credential (systemd 250+)"
     echo "  --version <version>        Specific version to install (default: latest)"
     echo "  --help                     Show this help message"
     echo ""
@@ -129,6 +135,10 @@ parse_args() {
                 ;;
             --non-interactive)
                 CLI_NON_INTERACTIVE=true
+                shift
+                ;;
+            --use-systemd-credential)
+                CLI_USE_SYSTEMD_CREDENTIAL=true
                 shift
                 ;;
             --version)
@@ -291,6 +301,85 @@ check_root() {
     fi
 }
 
+systemd_credential_enabled() {
+    [ -f "${CRED_DROPIN}" ] || { [ "$CLI_USE_SYSTEMD_CREDENTIAL" = true ] && [ -f "${CRED_FILE}" ]; }
+}
+
+require_systemd_creds() {
+    local version
+    version=$(systemctl --version 2>/dev/null | head -n 1 | awk '{print $2}')
+    version="${version%%[!0-9]*}"
+    if ! command -v systemd-creds >/dev/null 2>&1 || [ -z "$version" ] || [ "$version" -lt 250 ]; then
+        echo -e "${RED}Error: --use-systemd-credential needs systemd 250+ with systemd-creds (found: systemd ${version:-unknown}).${NC}"
+        exit 1
+    fi
+}
+
+setup_systemd_credential() {
+    local key="" line name value tmp_file
+    echo "  Setting up the encrypted systemd credential..."
+
+    # Split at the first '=' only: IFS='=' read drops a trailing '=' of a base64 key
+    if [ -f "${ENC_ENV_FILE}" ]; then
+        while IFS= read -r line || [ -n "$line" ]; do
+            case "$line" in *=*) ;; *) continue ;; esac
+            name="${line%%=*}"
+            name="${name//[[:space:]]/}"
+            value="${line#*=}"
+            value="${value#"${value%%[![:space:]]*}"}"
+            value="${value%"${value##*[![:space:]]}"}"
+            if { [ "$name" = "PLUTON_ENCRYPTION_KEY" ] || [ "$name" = "ENCRYPTION_KEY" ]; } && [ -n "$value" ]; then
+                key="$value"
+                break
+            fi
+        done < "${ENC_ENV_FILE}"
+    fi
+    if [ -z "$key" ] && ! systemd_credential_enabled; then
+        key="${CLI_ENCRYPTION_KEY}"
+    fi
+
+    if [ -z "$key" ]; then
+        if ! systemd_credential_enabled || [ ! -f "${CRED_FILE}" ]; then
+            echo -e "${RED}Error: No encryption key found in ${ENC_ENV_FILE} and no credential at ${CRED_FILE}.${NC}"
+            exit 1
+        fi
+        echo -e "  ${GREEN}✓${NC} Systemd credential already enabled (${CRED_FILE})"
+    else
+        [ -d "${CRED_DIR}" ] || mkdir -m 700 "${CRED_DIR}"
+        tmp_file=$(mktemp "${CRED_DIR}/.${CRED_NAME}.XXXXXX")
+        if ! printf '%s' "$key" | systemd-creds encrypt --name="${CRED_NAME}" - "${tmp_file}" \
+            || [ "$(systemd-creds decrypt --name="${CRED_NAME}" "${tmp_file}" - 2>/dev/null)" != "$key" ]; then
+            rm -f "${tmp_file}"
+            echo -e "${RED}Error: Could not create or verify the systemd credential.${NC}"
+            echo "The encryption key is still in ${ENC_ENV_FILE}. Start the service with: sudo systemctl start pluton"
+            exit 1
+        fi
+        chmod 600 "${tmp_file}"
+        mv -f "${tmp_file}" "${CRED_FILE}"
+    fi
+
+    mkdir -p "$(dirname "${CRED_DROPIN}")"
+    {
+        printf '# Managed by the Pluton installer (--use-systemd-credential)\n'
+        printf '[Service]\n'
+        printf 'LoadCredentialEncrypted=%s:%s\n' "${CRED_NAME}" "${CRED_FILE}"
+    } > "${CRED_DROPIN}"
+    chmod 644 "${CRED_DROPIN}"
+
+    if [ -n "$key" ]; then
+        {
+            printf '# %s Encryption Key\n' "${PRODUCT_NAME}"
+            printf '# The key is stored as an encrypted systemd credential:\n'
+            printf '#   %s\n' "${CRED_FILE}"
+        } > "${ENC_ENV_FILE}"
+        chown "${PLUTON_USER}:${PLUTON_GROUP}" "${ENC_ENV_FILE}"
+        chmod 600 "${ENC_ENV_FILE}"
+        echo -e "  ${GREEN}✓${NC} Encryption key stored at ${CRED_FILE}"
+        echo -e "${YELLOW}Keep a copy of your encryption key in a safe place outside this server. If the TPM or the host key changes, that copy is the only way to read your backups.${NC}"
+    fi
+    systemctl daemon-reload
+}
+
 # Detect leftover data from a previous installation, even when the service
 # and config dir have been removed (e.g. user uninstalled pluton but kept data).
 check_leftover_data() {
@@ -357,12 +446,20 @@ load_existing_credentials() {
 
     # Read encryption key from /etc/pluton/pluton.enc.env (current location)
     if [ -f "${ENC_ENV_FILE}" ]; then
-        echo -e "${GREEN}Loading encryption key from: ${ENC_ENV_FILE}${NC}"
+        local enc_key_found=false
         while IFS='=' read -r key value; do
             case "$key" in '#'*|'') continue;; esac
             key=$(echo "$key" | xargs)
-            [ "$key" = "PLUTON_ENCRYPTION_KEY" ] && CLI_ENCRYPTION_KEY="$value"
+            if [ "$key" = "PLUTON_ENCRYPTION_KEY" ]; then
+                CLI_ENCRYPTION_KEY="$value"
+                [ -n "$value" ] && enc_key_found=true
+            fi
         done < "${ENC_ENV_FILE}"
+        if [ "$enc_key_found" = true ]; then
+            echo -e "${GREEN}Loading encryption key from: ${ENC_ENV_FILE}${NC}"
+        elif systemd_credential_enabled; then
+            echo -e "${GREEN}Encryption key is stored as a systemd credential: ${CRED_FILE}${NC}"
+        fi
     elif [ -f "${DATA_DIR}/pluton.enc.env" ]; then
         echo -e "${GREEN}Loading legacy encryption key from: ${DATA_DIR}/pluton.enc.env${NC}"
         while IFS='=' read -r key value; do
@@ -417,7 +514,7 @@ prompt_credentials() {
     echo "These credentials are required for ${PRODUCT_NAME} to function."
     echo ""
     
-    while [ -z "$CLI_ENCRYPTION_KEY" ] || [ ${#CLI_ENCRYPTION_KEY} -lt 12 ]; do
+    while { [ -n "$CLI_ENCRYPTION_KEY" ] || ! systemd_credential_enabled; } && [ ${#CLI_ENCRYPTION_KEY} -lt 12 ]; do
         printf "Encryption Key (min 12 characters): "
         read CLI_ENCRYPTION_KEY < /dev/tty
         if [ ${#CLI_ENCRYPTION_KEY} -lt 12 ]; then
@@ -473,7 +570,7 @@ prompt_credentials() {
 validate_configuration() {
     local errors=0
     
-    if [ -z "$CLI_ENCRYPTION_KEY" ] || [ ${#CLI_ENCRYPTION_KEY} -lt 12 ]; then
+    if { [ -n "$CLI_ENCRYPTION_KEY" ] || ! systemd_credential_enabled; } && [ ${#CLI_ENCRYPTION_KEY} -lt 12 ]; then
         echo -e "${RED}Error: Encryption key is required (min 12 characters).${NC}"
         errors=$((errors + 1))
     fi
@@ -734,10 +831,11 @@ fi
 
 echo -e "${BLUE}Uninstalling Pluton...${NC}"
 
-if [ -f "${SERVICE_FILE}" ]; then
+if [ -f "${SERVICE_FILE}" ] || [ -f /etc/systemd/system/pluton.service.d/10-credentials.conf ]; then
     systemctl stop pluton 2>/dev/null || true
     systemctl disable pluton 2>/dev/null || true
-    rm -f "${SERVICE_FILE}"
+    rm -f "${SERVICE_FILE}" /etc/systemd/system/pluton.service.d/10-credentials.conf
+    rmdir /etc/systemd/system/pluton.service.d 2>/dev/null || true
     systemctl daemon-reload
 fi
 
@@ -756,6 +854,7 @@ rm -f /usr/local/bin/prclone /usr/local/bin/prestic
 if [ "$REMOVE_DATA" = true ]; then
     rm -rf "${CONFIG_DIR}"
     rm -rf "${DATA_DIR}"
+    rm -f /etc/credstore.encrypted/pluton.encryption_key
 fi
 
 echo -e "${GREEN}Pluton uninstalled successfully!${NC}"
@@ -830,6 +929,9 @@ main() {
     print_banner
     check_root
     check_dependencies
+    if [ "$CLI_USE_SYSTEMD_CREDENTIAL" = true ]; then
+        require_systemd_creds
+    fi
     
     local arch=$(detect_architecture)
     echo -e "Detected architecture: ${GREEN}${arch}${NC}"
@@ -873,6 +975,11 @@ main() {
             echo -e "${YELLOW}Reinstalling: Preserving existing configuration and data.${NC}"
             load_existing_credentials
         fi
+        if [ -z "$CLI_ENCRYPTION_KEY" ] && [ -f "${CRED_FILE}" ] && ! systemd_credential_enabled; then
+            echo -e "${RED}Error: Found an encrypted key at ${CRED_FILE}, but the systemd credential is not enabled.${NC}"
+            echo "Run the installer again with --use-systemd-credential."
+            exit 1
+        fi
         stop_existing_service
     fi
     
@@ -889,7 +996,7 @@ main() {
                 prompt_credentials
             fi
         else
-            if [ -z "$CLI_ENCRYPTION_KEY" ] || [ -z "$CLI_USER_NAME" ] || [ -z "$CLI_USER_PASSWORD" ]; then
+            if { [ -z "$CLI_ENCRYPTION_KEY" ] && ! systemd_credential_enabled; } || [ -z "$CLI_USER_NAME" ] || [ -z "$CLI_USER_PASSWORD" ]; then
                 echo -e "${YELLOW}Existing credentials not found. Please enter new credentials:${NC}"
                 prompt_credentials
             fi
@@ -906,6 +1013,9 @@ main() {
     install_pluton_helper "$arch"
     write_configuration
     install_service
+    if [ "$CLI_USE_SYSTEMD_CREDENTIAL" = true ]; then
+        setup_systemd_credential
+    fi
     
     if start_service; then
         if [ "$is_upgrade" = true ]; then

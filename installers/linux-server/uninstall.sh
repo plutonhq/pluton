@@ -24,6 +24,8 @@ CONFIG_DIR="/etc/pluton"
 SERVICE_FILE="/etc/systemd/system/pluton.service"
 ENV_FILE="${CONFIG_DIR}/pluton.env"
 HELPER_PATH="/usr/bin/pluton-helper"
+CRED_DROPIN="/etc/systemd/system/pluton.service.d/10-credentials.conf"
+CRED_FILE="/etc/credstore.encrypted/pluton.encryption_key"
 
 # CLI argument variables
 REMOVE_DATA=false
@@ -105,7 +107,7 @@ main() {
     echo ""
     
     # Stop and disable service if it exists
-    if [ -f "${SERVICE_FILE}" ]; then
+    if [ -f "${SERVICE_FILE}" ] || [ -f "${CRED_DROPIN}" ]; then
         echo "Stopping ${PRODUCT_NAME} service..."
         systemctl stop pluton 2>/dev/null || true
         
@@ -113,7 +115,8 @@ main() {
         systemctl disable pluton 2>/dev/null || true
         
         echo "Removing service file..."
-        rm -f "${SERVICE_FILE}"
+        rm -f "${SERVICE_FILE}" "${CRED_DROPIN}"
+        rmdir "$(dirname "${CRED_DROPIN}")" 2>/dev/null || true
         
         echo "Reloading systemd..."
         systemctl daemon-reload
@@ -163,12 +166,17 @@ main() {
             echo "Removing credentials directory: ${CONFIG_DIR}"
             rm -rf "${CONFIG_DIR}"
         fi
+        if [ -f "${CRED_FILE}" ]; then
+            echo "Removing encrypted credential: ${CRED_FILE}"
+            rm -f "${CRED_FILE}"
+        fi
         if [ -d "${DATA_DIR}" ]; then
             echo "Removing data directory: ${DATA_DIR}"
             rm -rf "${DATA_DIR}"
         fi
     else
         echo -e "${BLUE}Keeping credentials directory: ${CONFIG_DIR}${NC}"
+        [ -f "${CRED_FILE}" ] && echo -e "${BLUE}Keeping encrypted credential: ${CRED_FILE}${NC}"
         echo -e "${BLUE}Keeping data directory: ${DATA_DIR}${NC}"
     fi
     
