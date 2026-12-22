@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.26.0](https://github.com/plutonhq/pluton/compare/pluton-v0.25.0...pluton-v0.26.0) (2026-12-22)
+
+
+### Features
+
+* add opt-in systemd credential for the encryption key on Linux ([d6e1c5a](https://github.com/plutonhq/pluton/commit/d6e1c5a10d2784967191016ccb64a0842562bd55))
+* display backup warnings in backup notification emails ([e43b67c](https://github.com/plutonhq/pluton/commit/e43b67c22bbee294798e29d0e519140c1dd34b59))
+
+
+### Bug Fixes
+
+* prevent command execution through rclone storage settings ([6a4ec08](https://github.com/plutonhq/pluton/commit/6a4ec0868013d84d54a9535ceb853a83f0c91ee0))
+* resolve Abort on Error stopping backups for non-start script events ([e324445](https://github.com/plutonhq/pluton/commit/e3244451b5a8c41666dc1cac83127280f664633b))
+* resolve broken Plan Repair modal icon ([303b839](https://github.com/plutonhq/pluton/commit/303b839f41294c0643a97d8a146c5b94f653e7cf))
+* resolve ignored compression config for replications ([f6a2a22](https://github.com/plutonhq/pluton/commit/f6a2a222a102cfa07b057ef9c1efaed3e739d3e6))
+
+
+### Dependencies
+
+* bump rclone to latest ([c03f63e](https://github.com/plutonhq/pluton/commit/c03f63e1b186c619692b60e0e960bcbcb3e21103))
+
 ## [0.25.0](https://github.com/plutonhq/pluton/compare/pluton-v0.24.0...pluton-v0.25.0) (2026-12-02)
 
 
