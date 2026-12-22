@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.25.0](https://github.com/plutonhq/pluton/compare/pluton-v0.24.0...pluton-v0.25.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* prevent integrity check from running when a backup/restore is in progress ([a042596](https://github.com/plutonhq/pluton/commit/a04259603b029bac26494f4988abae7f16346501))
+* remove leftover users permissions from windows data folder on upgrade ([e5526dc](https://github.com/plutonhq/pluton/commit/e5526dcc18208a1478cee93be88befe380a7be5d))
+* resolve integrity check and repair failures for Local Storage mirrors ([91dec57](https://github.com/plutonhq/pluton/commit/91dec5745f2a4bd915980f2ed033d4eafd6b529e))
+* resolves incorrect backup retries ([5242453](https://github.com/plutonhq/pluton/commit/5242453ad6d102ef610c172361eadc00dd430b8c))
+* resolves mirror integrity result overwriting the primary result when both use the same storage ([350be5c](https://github.com/plutonhq/pluton/commit/350be5c40ac361bdf56d6f3202b75c29c4d59358))
+* resolves missing integrity error on storage authorization fails ([cf7035b](https://github.com/plutonhq/pluton/commit/cf7035b0c7c13c809adca27979ff70b3880de285))
+* resolves retry handling for remote backup init events ([0cdb2fb](https://github.com/plutonhq/pluton/commit/0cdb2fbd832d633ae4766bb78a22b30ef7d1c9ad))
+
+
+### Miscellaneous Chores
+
+* release 0.25.0 ([c7a758b](https://github.com/plutonhq/pluton/commit/c7a758bb2ba5ba5dc32ac57c5ba9a3a5a258a361))
+
 ## [0.24.0](https://github.com/plutonhq/pluton/compare/pluton-v0.23.2...pluton-v0.24.0) (2026-11-23)
 
 
