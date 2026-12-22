@@ -797,7 +797,7 @@ async function generateExecutables() {
   console.log(`   Output name: ${OUTPUT_NAME}`);
 
   // Output to pkg-builds directory to avoid naming conflicts with distribution folders
-  const pkgCommand = `npx pkg --config ${pkgConfig} ${entryPoint} --targets ${pkgTargets} --output ${join(pkgBuildsDir, OUTPUT_NAME)} --compress GZip --public --public-packages "*" --options expose-gc`;
+  const pkgCommand = `pnpm exec pkg --config ${pkgConfig} ${entryPoint} --targets ${pkgTargets} --output ${join(pkgBuildsDir, OUTPUT_NAME)} --compress GZip --public --public-packages "*" --options expose-gc`;
 
   try {
     exec(pkgCommand, { cwd: rootDir });
